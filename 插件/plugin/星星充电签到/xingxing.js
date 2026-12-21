@@ -516,7 +516,7 @@ function xxcdLoadAuth() {
 function xxcdSaveAuth(next, notify) {
   const old = xxcdLoadAuth();
   $prefs.setValueForKey(JSON.stringify(next), XXCD_AUTH_KEY);
-  if (notify && old.token !== next.token) {
+  if (notify) {
     const tokenChanged = !!old.token;
     $notify(XXCD_NAME, tokenChanged ? "登录凭据已更新" : "登录凭据获取成功", "CK 有效期至 " + xxcdFmtDate(next.expireTime) + "，可执行每日任务");
   }

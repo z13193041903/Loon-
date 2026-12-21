@@ -199,6 +199,7 @@ async function capture() {
         const changed = old.authst !== data.authst || old.refresh_key !== data.refresh_key;
         if (write(QK, data) === false) throw problem('登录状态保存失败');
         qlog("凭证", changed ? "登录材料已更新" : "登录材料已校验");
+        if (typeof $request !== "undefined") $notify("QQ音乐签到", changed ? "登录材料已更新" : "登录材料获取成功", "可自动签到领金币");
         qlog("凭证", data.refresh_key ? "自动续期材料完整" : "缺少 refresh_key");
     }
 }
