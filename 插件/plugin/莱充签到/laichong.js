@@ -16,7 +16,8 @@ if (typeof $persistentStore !== "undefined") {
     });
   }};
   var $notify = function(t,s,b){
-    // 白天不弹窗，结果存起来，晚上10点统一提醒
+    // 获取登录状态时立刻提醒；签到结果白天不弹窗，晚上10点统一提醒
+    if (typeof $request !== "undefined" && $request && $request.url) { $notification.post(t||"",s||"",b||""); return; }
     var key="kemo_notify_queue";
     var q=[]; try{ q=JSON.parse($persistentStore.read(key)||"[]"); }catch(e){}
     q.push({t:t||"",s:s||"",b:b||"",d:new Date().toDateString()});
