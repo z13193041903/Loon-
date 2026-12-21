@@ -1,6 +1,7 @@
 #!name = 莱充签到
 #!desc = 用法：装好后打开莱充小程序一次，看到获取成功通知即可。之后每天8:45自动签到做任务。白天不弹窗，晚上10点统一提醒。注意：登录过期会通知，重新打开小程序一次就行。
 #!author = KEMO
+#!icon = https://muse.ai/files/1497820466738537/30998842996382726/ip4i4qeihqa5u71l8e4b0mn9/icon-M-10.png
 #!homepage = https://github.com/z13193041903/Loon-
 
 [Script]
