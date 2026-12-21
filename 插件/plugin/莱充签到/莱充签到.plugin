@@ -1,0 +1,11 @@
+#!name = 莱充签到
+#!desc = 每日自动签到与视频分享任务。先打开莱充小程序一次获取登录状态，之后每天8:45自动签到。
+#!author = KEMO
+#!homepage = https://github.com/z13193041903/Loon-
+
+[Script]
+http-request ^https:\/\/saas\.laichon\.com\/api\/app\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/莱充签到/laichong.js, tag=莱充获取登录状态, requires-body=false
+cron "45 8 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/莱充签到/laichong.js, tag=莱充签到, timeout=120
+
+[Mitm]
+hostname = saas.laichon.com

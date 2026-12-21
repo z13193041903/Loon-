@@ -1,0 +1,11 @@
+#!name = QQ音乐签到
+#!desc = 自动签到与金币领奖。先进入QQ音乐金币签到页一次获取登录状态，之后每5分钟检查可领奖励。
+#!author = KEMO
+#!homepage = https://github.com/z13193041903/Loon-
+
+[Script]
+http-request ^https:\/\/u6\.y\.qq\.com\/cgi-bin\/musics\.fcg\?(?:[^&]*&)*_webcgikey=GetSignInSummary(?:_[A-Za-z0-9_]+)?(?:&|$) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/QQ音乐签到/qqmusic.js, tag=QQ音乐获取登录状态, requires-body=true
+cron "0,5,10,15,20,25,30,35,40,45,50,55 * * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/QQ音乐签到/qqmusic.js, tag=QQ音乐签到, timeout=120
+
+[Mitm]
+hostname = u6.y.qq.com
