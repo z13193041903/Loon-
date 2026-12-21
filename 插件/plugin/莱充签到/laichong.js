@@ -15,7 +15,13 @@ if (typeof $persistentStore !== "undefined") {
       if(method==="POST") $httpClient.post(o,cb); else $httpClient.get(o,cb);
     });
   }};
-  var $notify = function(t,s,b){ $notification.post(t||"",s||"",b||""); };
+  var $notify = function(t,s,b){
+    // 白天不弹窗，结果存起来，晚上10点统一提醒
+    var key="kemo_notify_queue";
+    var q=[]; try{ q=JSON.parse($persistentStore.read(key)||"[]"); }catch(e){}
+    q.push({t:t||"",s:s||"",b:b||"",d:new Date().toDateString()});
+    $persistentStore.write(JSON.stringify(q.slice(-30)),key);
+  };
 }
 //2026/12/15  03:12
 /*
