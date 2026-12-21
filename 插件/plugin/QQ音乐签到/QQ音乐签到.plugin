@@ -1,7 +1,7 @@
 #!name = QQ音乐签到
 #!desc = 用法：装好后进QQ音乐金币签到页一次，看到获取成功通知即可。之后自动签到领金币。白天不弹窗，晚上10点统一提醒。注意：任务要先在App里完成，只领已可领的奖励。
 #!author = KEMO
-#!icon = https://muse.ai/files/1497820466738537/1189185660136678/xc5b4a3nrbm1iamn3o4zyzaw/KEMO-M-128.png
+#!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-128.png
 #!homepage = https://github.com/z13193041903/Loon-
 
 [Script]
