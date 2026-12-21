@@ -574,7 +574,9 @@ function xxcdCapture(req) {
     updatedAt: Date.now()
   };
   const changed = old.token !== next.token || old.userId !== next.userId || old.openId !== next.openId || old.expireTime !== next.expireTime || old.positCity !== next.positCity;
-  if (changed) {
+  var lastNotify = Number($prefs.valueForKey("kemo_xxcd_notify_at") || 0);
+  if (changed || Date.now() - lastNotify > 60000) {
+    $prefs.setValueForKey(String(Date.now()), "kemo_xxcd_notify_at");
     console.log(XXCD_NAME + " CK 已保存，有效期至 " + xxcdFmtDate(expireMs));
     xxcdSaveAuth(next, true);
   }
