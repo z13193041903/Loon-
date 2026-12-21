@@ -1,0 +1,15 @@
+#!name = 星星充电签到测试版
+#!desc = 用法：装好后打开星星充电小程序一次，看到获取成功通知即可。之后每天8:50自动签到做任务。白天不弹窗，晚上10点统一提醒。注意：登录过期会通知，重新打开小程序一次就行。
+#!author = KEMO
+#!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-128.png
+#!homepage = https://github.com/z13193041903/Loon-
+
+[Script]
+http-request ^https:\/\/gateway\.(sccncdn\.com|starcharge\.com)\/apph5\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/星星充电签到/xingxing-v1.js, tag=星星充电获取登录状态, requires-body=false
+cron "50 8 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/星星充电签到/xingxing-v1.js, tag=星星充电签到, timeout=120
+
+cron "0 14 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/星星充电签到/xingxing-v1.js, tag=星星充电签到14点补签, timeout=180
+cron "0 22 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/星星充电签到/summary.js, tag=星星充电签到晚10点汇总, timeout=30
+
+[Mitm]
+hostname = gateway.starcharge.com, gateway.sccncdn.com
