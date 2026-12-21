@@ -1,6 +1,7 @@
 #!name = T3打车签到
 #!desc = 用法：装好后打开T3打车小程序一次，看到获取成功通知即可。之后每天9:18自动签到领福气。白天不弹窗，晚上10点统一提醒。注意：登录过期会通知，重新打开小程序一次就行。
 #!author = KEMO
+#!icon = https://muse.ai/files/1497820466738537/1189185660136678/xc5b4a3nrbm1iamn3o4zyzaw/KEMO-M-128.png
 #!homepage = https://github.com/z13193041903/Loon-
 
 [Script]
