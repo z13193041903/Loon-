@@ -5,11 +5,11 @@
 #!homepage = https://github.com/z13193041903/Loon-
 
 [Script]
-http-request ^https:\/\/passenger\.t3go\.cn\/ script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/T3打车签到/t3v3.js, tag=T3打车获取登录状态, requires-body=true
-http-response ^https:\/\/passenger\.t3go\.cn\/cua-user-api-c\/api\/passenger\/v1\/wpn\/checkLogin script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/T3打车签到/t3v3.js, tag=T3打车刷新登录状态, requires-body=true
-cron "18 9 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/T3打车签到/t3v3.js, tag=T3打车签到, timeout=180
+http-request ^https:\/\/passenger\.t3go\.cn\/ script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/T3打车签到/t3v4.js, tag=T3打车获取登录状态, requires-body=true
+http-response ^https:\/\/passenger\.t3go\.cn\/cua-user-api-c\/api\/passenger\/v1\/wpn\/checkLogin script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/T3打车签到/t3v4.js, tag=T3打车刷新登录状态, requires-body=true
+cron "18 9 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/T3打车签到/t3v4.js, tag=T3打车签到, timeout=180
 
-cron "0 14 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/T3打车签到/t3v3.js, tag=T3打车签到14点补签, timeout=180
+cron "0 14 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/T3打车签到/t3v4.js, tag=T3打车签到14点补签, timeout=180
 
 [Mitm]
 hostname = passenger.t3go.cn

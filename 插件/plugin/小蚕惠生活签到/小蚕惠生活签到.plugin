@@ -5,8 +5,8 @@
 #!homepage = https://github.com/z13193041903/Loon-
 
 [Script]
-http-request ^https:\/\/gw\.xiaocantech\.com\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan3.js, tag=小蚕惠生活获取登录状态, requires-body=true
-cron "29 9 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan3.js, tag=小蚕惠生活9点30抢大牌券, timeout=180
+http-request ^https:\/\/gw\.xiaocantech\.com\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan4.js, tag=小蚕惠生活获取登录状态, requires-body=true
+cron "29 9 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan4.js, tag=小蚕惠生活9点30抢大牌券, timeout=180
 
 [Mitm]
 hostname = gw.xiaocantech.com
