@@ -1,0 +1,57 @@
+// 歪麦霸王餐每日签到（KEMO）窄范围版
+// 只看 wmapp-api.waimaimingtang.com 的用户信息和签到类请求（按现成脚本核对的域名），原样放行不改任何东西。
+// 用法：打开歪麦霸王餐小程序，进我的页面点一次签到，抓到后每天9:10自动签，14:10补签。
+// 白天不弹窗，晚上22:00统一汇总。登录状态只存手机本地，不外发。
+(function () {
+  var CAP_KEY = "kemo_waimai_point_v3";
+  var RES_KEY = "kemo_waimai_result_v3";
+  var arg = (typeof $argument !== "undefined" && $argument) ? String($argument) : "";
+  function today(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+  function readJSON(k,def){try{var v=$persistentStore.read(k);return v?JSON.parse(v):def;}catch(e){return def;}}
+  function saveResult(ok,msg){var r=readJSON(RES_KEY,{});r[today()]={ok:!!ok,msg:String(msg||""),time:new Date().toISOString()};var keys=Object.keys(r).sort();while(keys.length>7){delete r[keys.shift()];}$persistentStore.write(JSON.stringify(r),RES_KEY);}
+  function isSignLike(p){return /sign|checkin|check-in|claim|reward|task|welfare|benefit|receive|exchange/i.test(p);}
+  function isExcluded(p){return /\/log(\?|\/|$)/i.test(p)||/favicon\.ico/i.test(p)||/\/(report|track|stat)(\?|\/|$)/i.test(p);}
+  if(arg.indexOf("mode=summary")!==-1){
+    var res=readJSON(RES_KEY,{})[today()];var line;
+    if(!res)line="❌ 歪麦霸王餐签到：今天没运行（Loon没开或还没抓取，打开我的页面点一次签到）";
+    else if(res.ok)line="✅ 歪麦霸王餐签到：成功"+(res.msg?"（"+res.msg+"）":"");
+    else{line="❌ 歪麦霸王餐签到：没成功（"+(res.msg||"未知原因")+"）";if(/过期|未登录|登录|401|403/.test(res.msg||""))line+=" ⚠️打开歪麦霸王餐我的页面点一次签到重新抓取";}
+    $notification.post("今日签到汇总","",line);$done({});return;
+  }
+  if(typeof $request!=="undefined"&&$request&&$request.url){
+    try{
+      var url=$request.url||"";var path=url.split("?")[0];
+      // 只保存签到类请求，其余一律原样放行
+      if(url.indexOf("https://wmapp-api.waimaimingtang.com/")===0&&(isSignLike(path)||/api_user_info_one/.test(path))&&!isExcluded(path)){
+        var method=($request.method||"GET").toUpperCase();
+        var rec={url:url,method:method,headers:$request.headers||{},body:$request.body||"",time:new Date().toISOString()};
+        var all=readJSON(CAP_KEY,[]);var id=method+" "+path;var old=null;
+        all.forEach(function(r){if((r.method+" "+(r.url||"").split("?")[0])===id)old=r;});
+        var changed=!old||old.url!==url||old.body!==rec.body;
+        all=all.filter(function(r){return (r.method+" "+(r.url||"").split("?")[0])!==id;});
+        all.push(rec);$persistentStore.write(JSON.stringify(all.slice(-10)),CAP_KEY);
+        console.log("[歪麦霸王餐] 已保存 "+id);
+        if(changed)$notification.post("歪麦霸王餐获取成功","","已存手机本地，之后每天9:10自动签到，22:00汇总。");
+      }
+    }catch(e){console.log("[歪麦霸王餐] 抓取错误 "+e);}
+    $done({});return;
+  }
+  var caps=readJSON(CAP_KEY,[]).filter(function(r){var p=(r.url||"").split("?")[0];return isSignLike(p)&&!isExcluded(p);});
+  if(!caps.length){saveResult(false,"还没抓取，打开我的页面点一次签到");$done({});return;}
+  var prev=readJSON(RES_KEY,{})[today()];
+  if(prev&&prev.ok&&arg.indexOf("force=1")===-1){console.log("[歪麦霸王餐] 今天已签成功，跳过补签");$done({});return;}
+  var pick=caps[caps.length-1];var headers={};var src=pick.headers||{};
+  Object.keys(src).forEach(function(k){if(/^(host|content-length|connection|accept-encoding)$/i.test(k))return;headers[k]=src[k];});
+  var opts={url:pick.url,headers:headers,body:pick.body||""};var done=false;
+  function finish(ok,msg){if(done)return;done=true;saveResult(ok,msg);console.log("[歪麦霸王餐] "+(ok?"成功 ":"失败 ")+msg);$done({});}
+  var cb=function(err,resp,data){
+    if(err){finish(false,"网络错误 "+err);return;}
+    var status=resp&&resp.status?resp.status:0;var body=data||"";var msg="";
+    try{var j=JSON.parse(body);msg=j.msg||j.message||j.errMsg||j.error_msg||"";if(!msg&&j.data&&typeof j.data==="object")msg=j.data.msg||j.data.message||"";}catch(e){}
+    if(status===401||status===403||/未登录|登录过期|login|token.*(invalid|expire)/i.test(body))finish(false,"登录过期"+(msg?"："+msg:""));
+    else if(status>=200&&status<300&&!/失败|错误|fail|error/i.test(msg))finish(true,msg||("HTTP "+status));
+    else finish(false,(msg||("HTTP "+status)).slice(0,80));
+  };
+  try{if((pick.method||"GET").toUpperCase()==="POST")$httpClient.post(opts,cb);else $httpClient.get(opts,cb);}
+  catch(e){finish(false,"请求异常 "+e);}
+})();
