@@ -1,0 +1,10 @@
+#!name = 签到汇总
+#!desc = 用法：每天22:00自动汇总星星充电、莱充、T3打车、QQ音乐、美团返返、笔笔省、歪麦、小蚕的签到结果，记录存7天。查记录：Loon脚本任务点「查签到汇总」运行；看7天点「查签到历史」。注意：各签到插件要装好启用，这个只负责汇总。
+#!author = KEMO
+#!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-128.png
+#!homepage = https://github.com/z13193041903/Loon-
+
+[Script]
+cron "0 22 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/summary.js, tag=签到汇总晚10点, timeout=30
+cron "0 0 1 1 *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/querytoday.js, tag=查签到汇总, timeout=30
+cron "1 0 1 1 *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/queryhistory.js, tag=查签到历史, timeout=30
