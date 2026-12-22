@@ -1,14 +1,14 @@
 #!name = 笔笔省签到
-#!desc = 用法：装好后打开提现笔笔省小程序，点一次领取提现券，看到获取成功通知即可。之后每天9:05自动领取，14:05补领。白天不弹窗，晚上10点统一提醒。注意：登录过期时重新打开小程序点一次领取。
+#!desc = 用法：装好后打开提现笔笔省小程序，点一次领取提现券，看到获取成功通知即可。之后每天9:05自动领取，14:05补领。抓取只首次弹窗、平时打开不弹窗，白天不弹窗，晚上10点统一提醒。注意：登录过期时重新打开小程序点一次领取。
 #!author = KEMO
 #!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-128.png
 #!homepage = https://github.com/z13193041903/Loon-
 
 [Script]
-http-request ^https:\/\/(discount\.wxpapp\.wechatpay\.cn|[^\/]*\.(wechatpay\.cn|wxpay\.com|tenpay\.com))\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/笔笔省签到/bibisheng.js, tag=笔笔省获取登录状态, requires-body=true
-cron "5 9 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/笔笔省签到/bibisheng.js, tag=笔笔省领取提现券, timeout=120
-cron "5 14 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/笔笔省签到/bibisheng.js, tag=笔笔省领取提现券14点补领, timeout=120
-cron "0 22 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/笔笔省签到/bibisheng.js, tag=笔笔省签到晚10点汇总, timeout=30, argument=mode=summary
+http-request ^https:\/\/(discount\.wxpapp\.wechatpay\.cn|[^\/]*\.(wechatpay\.cn|wxpay\.com|tenpay\.com))\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/笔笔省签到/bibisheng2.js, tag=笔笔省获取登录状态, requires-body=true
+cron "5 9 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/笔笔省签到/bibisheng2.js, tag=笔笔省领取提现券, timeout=120
+cron "5 14 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/笔笔省签到/bibisheng2.js, tag=笔笔省领取提现券14点补领, timeout=120
+cron "0 22 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/笔笔省签到/bibisheng2.js, tag=笔笔省签到晚10点汇总, timeout=30, argument=mode=summary
 
 [Mitm]
 hostname = discount.wxpapp.wechatpay.cn, *.wechatpay.cn, *.wxpay.com, *.tenpay.com

@@ -1,13 +1,13 @@
 #!name = 小蚕惠生活签到
-#!desc = 用法：装好后打开小蚕APP会员专区，点一次领取大牌券，看到获取成功即可。之后每天9:30准时自动抢通用大牌券（每2秒一次最多30次，抢到即停），结果弹窗一次，22:00汇总。注意：9:30时Loon要开着；保底大牌券没领完时可能抢不了；登录过期重新打开会员专区点一次领取。
+#!desc = 用法：装好后打开小蚕APP会员专区，点一次领取大牌券，看到获取成功即可。之后每天9:30准时自动抢通用大牌券（每2秒一次最多30次，抢到即停），抓取只首次弹窗、平时打开不弹窗，抢券结果弹窗一次，22:00汇总。注意：9:30时Loon要开着；保底大牌券没领完时可能抢不了；登录过期重新打开会员专区点一次领取。
 #!author = KEMO
 #!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-128.png
 #!homepage = https://github.com/z13193041903/Loon-
 
 [Script]
-http-request ^https:\/\/gw\.xiaocantech\.com\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan.js, tag=小蚕惠生活获取登录状态, requires-body=true
-cron "29 9 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan.js, tag=小蚕惠生活9点30抢大牌券, timeout=180
-cron "0 22 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan.js, tag=小蚕惠生活晚10点汇总, timeout=30, argument=mode=summary
+http-request ^https:\/\/gw\.xiaocantech\.com\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan2.js, tag=小蚕惠生活获取登录状态, requires-body=true
+cron "29 9 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan2.js, tag=小蚕惠生活9点30抢大牌券, timeout=180
+cron "0 22 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan2.js, tag=小蚕惠生活晚10点汇总, timeout=30, argument=mode=summary
 
 [Mitm]
 hostname = gw.xiaocantech.com
