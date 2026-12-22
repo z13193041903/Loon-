@@ -1,0 +1,14 @@
+#!name = 美团返返签到
+#!desc = 用法：先删手机旧版，关Loon打开福利页确认正常，再装新版。打开美团返返福利页点一次签到，看到获取成功即可。每天9:00自动签，14:00补签，白天不弹窗，22:00汇总。注意：7天内有1单返现到账才能领；登录过期重新点一次签到。
+#!author = KEMO
+#!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-128.png
+#!homepage = https://github.com/z13193041903/Loon-
+
+[Script]
+http-request ^https:\/\/offsiteact\.meituan\.com\/act\/point\/(?!log(?:[/?]|$))[^?]*?(?:sign|checkin|claim|reward|task|welfare|benefit|receive|exchange) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan3.js, tag=美团返返获取登录状态, requires-body=true
+cron "0 9 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan3.js, tag=美团返返签到, timeout=120
+cron "0 14 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan3.js, tag=美团返返签到14点补签, timeout=120
+cron "0 22 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan3.js, tag=美团返返签到晚10点汇总, timeout=30, argument=mode=summary
+
+[Mitm]
+hostname = offsiteact.meituan.com
