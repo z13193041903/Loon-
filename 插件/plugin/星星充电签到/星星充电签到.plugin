@@ -9,7 +9,7 @@ http-request ^https:\/\/gateway\.(sccncdn\.com|starcharge\.com)\/apph5\/.* scrip
 cron "50 8 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/星星充电签到/xingxing6.js, tag=星星充电签到, timeout=120
 
 cron "0 14 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/星星充电签到/xingxing6.js, tag=星星充电签到14点补签, timeout=180
-cron "0 22 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/星星充电签到/summary4.js, tag=星星充电签到晚10点汇总, timeout=30
+cron "0 22 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/星星充电签到/summary5.js, tag=星星充电签到晚10点汇总, timeout=30
 
 [Mitm]
 hostname = gateway.starcharge.com, gateway.sccncdn.com
