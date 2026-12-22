@@ -5,10 +5,9 @@
 #!homepage = https://github.com/z13193041903/Loon-
 
 [Script]
-http-request ^https:\/\/offsiteact\.meituan\.com\/act\/point\/(?!log(?:[/?]|$))[^?]*?(?:sign|checkin|claim|reward|task|welfare|benefit|receive|exchange) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan4.js, tag=美团返返获取登录状态, requires-body=true
-cron "0 9 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan4.js, tag=美团返返签到, timeout=120
-cron "0 14 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan4.js, tag=美团返返签到14点补签, timeout=120
-cron "0 22 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan4.js, tag=美团返返签到晚10点汇总, timeout=30, argument=mode=summary
+http-request ^https:\/\/offsiteact\.meituan\.com\/act\/point\/(?!log(?:[/?]|$))[^?]*?(?:sign|checkin|claim|reward|task|welfare|benefit|receive|exchange) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan5.js, tag=美团返返获取登录状态, requires-body=true
+cron "0 9 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan5.js, tag=美团返返签到, timeout=120
+cron "0 14 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan5.js, tag=美团返返签到14点补签, timeout=120
 
 [Mitm]
 hostname = offsiteact.meituan.com
