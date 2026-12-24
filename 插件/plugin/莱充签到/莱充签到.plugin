@@ -1,14 +1,25 @@
 #!name = 莱充签到
-#!desc = 用法：装好后打开莱充小程序一次，看到获取成功通知即可。之后每天8:45自动签到做任务。白天不弹窗，晚上10点统一提醒。注意：登录过期会通知，重新打开小程序一次就行。
+#!desc = 用法：装好后打开莱充小程序一次，看到获取成功通知即可。之后每天8:45自动签到做任务。白天不弹窗，晚上10点统一提醒。注意：登录过期会通知，重新打开小程序一次就行。 设置里可改：捕获登录、失败重试、提前检查、过期提醒、补签和定时；点脚本里「立即检查登录」看最近抓取。
 #!author = KEMO
 #!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-128.png
 #!homepage = https://github.com/z13193041903/Loon-
 
-[Script]
-http-request ^https:\/\/saas\.laichon\.com\/api\/app\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/莱充签到/laichong4.js, tag=莱充获取登录状态, requires-body=false
-cron "45 8 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/莱充签到/laichong4.js, tag=莱充签到, timeout=120
+[Argument]
+capture = switch,true,type=boolean,tag=捕获登录（保持打开）,desc=打开时自动静默续新登录，只首次弹窗；关掉就不会续新，容易过期
+retry = input,"3",type=number,tag=失败重试次数,desc=网络错误或服务器忙时自动重试，只能填0-5，登录过期不重试
+precheck = input,"30",type=number,tag=提前检查分钟,desc=签到前检查登录新鲜度的参考分钟数，点立即检查可看最近抓取时间
+expireNotify = switch,true,type=boolean,tag=过期立即提醒,desc=登录过期当天立刻提醒一次，不用等晚上10点汇总
+makeup = switch,true,type=boolean,tag=下午补签,desc=上午没成功时下午自动补一次
+cron = input,"45 8 * * *",type=string,tag=定时参数,desc=符合CRON格式，改完保存即生效；小蚕是9:29启动等到9:30抢
+makeupCron = input,"0 14 * * *",type=string,tag=补签定时参数,desc=下午补签时间，符合CRON格式
 
-cron "0 14 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/莱充签到/laichong4.js, tag=莱充签到14点补签, timeout=180
+[Script]
+http-request ^https:\/\/saas\.laichon\.com\/api\/app\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/莱充签到/laichong5.js, tag=莱充获取登录状态, requires-body=false, enable={capture}
+cron ({cron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/莱充签到/laichong5.js, tag=莱充签到, timeout=120, argument=plugin=莱充&retry={retry}&precheck={precheck}&expireNotify={expireNotify}
+
+cron ({makeupCron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/莱充签到/laichong5.js, tag=莱充签到14点补签, timeout=180, argument=plugin=莱充&retry={retry}&precheck={precheck}&expireNotify={expireNotify}, enable={makeup}
+
+generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/莱充签到/laichong5.js, tag=莱充-立即检查登录, timeout=30, argument=plugin=莱充&mode=check&precheck={precheck}
 
 [Mitm]
 hostname = saas.laichon.com
