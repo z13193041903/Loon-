@@ -1,15 +1,15 @@
 #!name = 拼多多打卡
-#!desc = 用法：装好后打开拼多多，点百亿补贴，进会员打卡页一次，看到获取成功即可；消费券点亮再打开百亿补贴消费券页一次。之后每天8:18自动打卡和点亮消费券，14:18补签，抓取只首次弹窗、平时打开不弹窗，白天不弹窗，22:00汇总。状态待真机确认。注意：和拼多多去广告同域名Mitm可共存；若去广告把百亿补贴入口藏了，先关去广告进打卡页抓取，抓完再开。
+#!desc = 用法：装好后打开拼多多，点百亿补贴，进会员打卡页一次，看到获取成功即可；消费券点亮再打开百亿补贴消费券页一次。之后每天8:30自动打卡和点亮消费券，14:18补签，抓取只首次弹窗、平时打开不弹窗，白天不弹窗，22:00汇总。状态待真机确认。注意：和拼多多去广告同域名Mitm可共存；若去广告把百亿补贴入口藏了，先关去广告进打卡页抓取，抓完再开。
 #!author = KEMO
 #!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-128.png
 #!homepage = https://github.com/z13193041903/Loon-
 
 [Script]
-http-request ^https:\/\/m\.pinduoduo\.net\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo.js, tag=拼多多打卡获取登录状态
-http-request ^https:\/\/api\.pinduoduo\.com\/api\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo.js, tag=拼多多打卡获取登录状态2
-http-request ^https:\/\/mobile\.yangkeduo\.com\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo.js, tag=拼多多打卡获取登录状态3
-cron "18 8 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo.js, tag=拼多多打卡8点18, timeout=180
-cron "18 14 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo.js, tag=拼多多打卡14点18补签, timeout=180
+http-request ^https:\/\/m\.pinduoduo\.net\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo2.js, tag=拼多多打卡获取登录状态
+http-request ^https:\/\/api\.pinduoduo\.com\/api\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo2.js, tag=拼多多打卡获取登录状态2
+http-request ^https:\/\/mobile\.yangkeduo\.com\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo2.js, tag=拼多多打卡获取登录状态3
+cron "30 8 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo2.js, tag=拼多多打卡8点30, timeout=180
+cron "18 14 * * *" script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo2.js, tag=拼多多打卡14点18补签, timeout=180
 
 [Mitm]
 hostname = m.pinduoduo.net, api.pinduoduo.com, mobile.yangkeduo.com
