@@ -1,4 +1,4 @@
-// KEMO统一签到汇总 22:00 存历史7天（作者KEMO）
+// KEMO统一签到汇总 22:00 存历史5天（作者KEMO）
 (function(){
   var names=["星星充电","莱充","T3打车","QQ音乐","美团返返","笔笔省","歪麦","小蚕","拼多多打卡"];
   var d=new Date();var ds=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
@@ -20,7 +20,7 @@
   var hist=[];try{hist=JSON.parse($persistentStore.read("kemo_signin_history_v1")||"[]");}catch(e){}
   hist=hist.filter(function(h){return h.date!==ds;});
   hist.unshift({date:ds,title:title,body:body});
-  hist=hist.slice(0,7);
+  hist=hist.slice(0,5);
   $persistentStore.write(JSON.stringify(hist),"kemo_signin_history_v1");
   $notification.post(title,"点开没了也没事，Loon脚本任务里点开签到汇总插件查",body);
   $done({});
