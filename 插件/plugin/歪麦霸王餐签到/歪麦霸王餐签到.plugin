@@ -15,11 +15,11 @@ cron = input,"10 9 * * *",type=string,tag=定时参数,desc=符合CRON格式，�
 makeupCron = input,"10 14 * * *",type=string,tag=补签定时参数,desc=下午补签时间，符合CRON格式
 
 [Script]
-http-request ^https:\/\/wmapp-api\.waimaimingtang\.com\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/歪麦霸王餐签到/waimai10.js, tag=歪麦霸王餐获取登录状态, requires-body=true, enable={capture}, argument=plugin=歪麦&popup={popup}
-cron ({cron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/歪麦霸王餐签到/waimai10.js, tag=歪麦霸王餐签到, timeout=120, argument=plugin=歪麦&retry={retry}&precheck={precheck}&expireNotify={expireNotify}
-cron ({makeupCron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/歪麦霸王餐签到/waimai10.js, tag=歪麦霸王餐签到14点补签, timeout=120, argument=plugin=歪麦&retry={retry}&precheck={precheck}&expireNotify={expireNotify}, enable={makeup}
+http-request ^https:\/\/wmapp-api\.waimaimingtang\.com\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/歪麦霸王餐签到/waimai10.js?v=20261224d, tag=歪麦霸王餐获取登录状态, requires-body=true, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
+cron ({cron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/歪麦霸王餐签到/waimai10.js?v=20261224d, tag=歪麦霸王餐签到, timeout=120, argument=[{popup},{retry},{precheck},{expireNotify}]
+cron ({makeupCron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/歪麦霸王餐签到/waimai10.js?v=20261224d, tag=歪麦霸王餐签到14点补签, timeout=120, argument=[{popup},{retry},{precheck},{expireNotify}], enable={makeup}
 
-generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/歪麦霸王餐签到/waimai10.js, tag=歪麦-立即检查登录, timeout=30, argument=plugin=歪麦&mode=check&precheck={precheck}
+generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/歪麦霸王餐签到/waimai10.js?v=20261224d, tag=歪麦-立即检查登录, timeout=30, argument=plugin=歪麦&mode=check&precheck={precheck}
 
 [Mitm]
 hostname = wmapp-api.waimaimingtang.com

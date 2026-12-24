@@ -19,10 +19,10 @@ debug = switch,false,type=boolean,tag=调试日志,desc=排查问题时打开
 cron = input,"0 8 * * *",type=string,tag=定时表达式,desc=符合CRON格式，默认每天8点
 
 [Script]
-http-request (?i)https?:\/\/social\.roewe\.com\.cn\/api\/energy\/task script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/上汽荣威签到/roewe_capture2.js, tag=荣威Token捕获, enable={capture}, argument=popup={popup}
-cron ({cron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/上汽荣威签到/roewe_checkin.js, tag=上汽荣威签到, argument=notify={notify}&maxtimes={maxtimes}&delay={delay}&accounts={accounts}&debug={debug}, enable=true
+http-request (?i)https?:\/\/social\.roewe\.com\.cn\/api\/energy\/task script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/上汽荣威签到/roewe_capture2.js?v=20261224d, tag=荣威Token捕获, enable={capture}, argument=popup={popup}
+cron ({cron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/上汽荣威签到/roewe_checkin.js?v=20261224d, tag=上汽荣威签到, argument=notify={notify}&maxtimes={maxtimes}&delay={delay}&accounts={accounts}&debug={debug}, enable=true
 
-generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/上汽荣威签到/roewe_capture2.js, tag=荣威-立即检查登录, timeout=30, argument=mode=check, enable=true
+generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/上汽荣威签到/roewe_capture2.js?v=20261224d, tag=荣威-立即检查登录, timeout=30, argument=mode=check, enable=true
 
 [Mitm]
 hostname = social.roewe.com.cn
