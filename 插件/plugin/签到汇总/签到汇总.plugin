@@ -11,7 +11,7 @@ resendKey = input,"",type=string,tag=发信密钥（Resend）,desc=在resend.com
 mailFrom = input,"onboarding@resend.dev",type=string,tag=发件地址,desc=没绑域名就用这个，只能发到注册Resend用的邮箱；绑了域名改成自己域名邮箱
 
 [Script]
-generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/querytoday.js, tag=查签到汇总, img-url=list.bullet.clipboard.system, timeout=30
-generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/queryhistory.js, tag=查签到历史, img-url=clock.arrow.circlepath.system, timeout=30
-cron ({cron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/summary.js, tag=签到汇总晚10点, timeout=60, argument=email={email}&resendKey={resendKey}&mailFrom={mailFrom}
-generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/emailtest.js, tag=发送测试邮件, img-url=envelope.system, timeout=60, argument=email={email}&resendKey={resendKey}&mailFrom={mailFrom}
+generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/querytoday.js?v=20261224b, tag=查签到汇总, img-url=list.bullet.clipboard.system, timeout=30
+generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/queryhistory.js?v=20261224b, tag=查签到历史, img-url=clock.arrow.circlepath.system, timeout=30
+cron ({cron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/summary.js?v=20261224b, tag=签到汇总晚10点, timeout=60, argument=email={email}&resendKey={resendKey}&mailFrom={mailFrom}
+generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/emailtest.js?v=20261224b, tag=发送测试邮件, img-url=envelope.system, timeout=60, argument=email={email}&resendKey={resendKey}&mailFrom={mailFrom}
