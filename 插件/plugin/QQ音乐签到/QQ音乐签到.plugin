@@ -10,7 +10,7 @@ retry = input,"3",type=number,tag=失败重试次数,desc=网络错误或服务�
 precheck = input,"30",type=number,tag=提前检查分钟,desc=签到前检查登录新鲜度的参考分钟数，点立即检查可看最近抓取时间
 expireNotify = switch,true,type=boolean,tag=过期立即提醒,desc=登录过期当天立刻提醒一次，不用等晚上10点汇总
 makeup = switch,true,type=boolean,tag=下午补签,desc=上午没成功时下午自动补一次
-cron = input,"0,5,10,15,20,25,30,35,40,45,50,55 * * * *",type=string,tag=定时参数,desc=符合CRON格式，改完保存即生效；小蚕是9:29启动等到9:30抢
+cron = input,"0,5,10,15,20,25,30,35,40,45,50,55 * * * *",type=string,tag=定时参数,desc=符合CRON格式，改完保存即生效
 makeupCron = input,"0 14 * * *",type=string,tag=补签定时参数,desc=下午补签时间，符合CRON格式
 
 [Script]
