@@ -1,5 +1,5 @@
 #!name = 上汽荣威自动签到
-#!desc = 🚗 上汽荣威多账号自动看视频签到，+5～15积分/天。  首次使用：打开「捕获Token」开关 → 荣威App进一次签到页 → 收到通知后关闭
+#!desc = 🚗 上汽荣威多账号自动看视频签到，+5～15积分/天。  首次：进荣威App签到页一次。捕获登录保持开（静默续新防过期），抓到后关「弹窗提醒」就不弹，别关捕获。
 #!author = KEMO
 #!homepage = https://github.com/z13193041903/Loon-/tree/main/插件/plugin/上汽荣威签到
 #!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-128.png
@@ -9,7 +9,8 @@
 #!loon_version = 3.5.1(983)
 
 [Argument]
-capture = switch,false,type=boolean,tag=捕获Token,desc=打开后到荣威App进一次签到页，收到通知后关闭
+capture = switch,true,type=boolean,tag=捕获登录（保持打开）,desc=保持打开，打开App自动续新登录防过期；关掉不会续新，登录过期就断
+popup = switch,true,type=boolean,tag=弹窗提醒,desc=开着抓到只弹一行；关掉不弹，捕获照常续新。抓到后关这个，别关捕获登录
 notify = switch,true,type=boolean,tag=结果通知,desc=签到完成后是否推送通知
 maxtimes = input,3,type=number,tag=每日签到次数,desc=看视频签到每日上限3次
 delay = input,2,type=number,tag=签到间隔秒数,desc=每次签到之间的间隔
@@ -18,8 +19,10 @@ debug = switch,false,type=boolean,tag=调试日志,desc=排查问题时打开
 cron = input,"0 8 * * *",type=string,tag=定时表达式,desc=符合CRON格式，默认每天8点
 
 [Script]
-http-request (?i)https?:\/\/social\.roewe\.com\.cn\/api\/energy\/task script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/上汽荣威签到/roewe_capture.js, tag=荣威Token捕获, enable={capture}
+http-request (?i)https?:\/\/social\.roewe\.com\.cn\/api\/energy\/task script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/上汽荣威签到/roewe_capture2.js, tag=荣威Token捕获, enable={capture}, argument=popup={popup}
 cron ({cron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/上汽荣威签到/roewe_checkin.js, tag=上汽荣威签到, argument=notify={notify}&maxtimes={maxtimes}&delay={delay}&accounts={accounts}&debug={debug}, enable=true
+
+generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/上汽荣威签到/roewe_capture2.js, tag=荣威-立即检查登录, timeout=30, argument=mode=check, enable=true
 
 [Mitm]
 hostname = social.roewe.com.cn

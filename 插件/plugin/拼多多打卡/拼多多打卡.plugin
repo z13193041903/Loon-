@@ -1,11 +1,12 @@
 #!name = 拼多多打卡
-#!desc = 用法：装好后打开拼多多，点百亿补贴，进会员打卡页一次，看到获取成功即可；消费券点亮再打开百亿补贴消费券页一次。之后每天8:30自动打卡和点亮消费券，14:18补签，捕获开着时抓到新登录就弹窗、打开抓到就弹窗、同一波请求5秒内只弹一次、关掉捕获就不弹，白天不弹窗，22:00汇总。状态待真机确认。注意：和拼多多去广告同域名Mitm可共存；若去广告把百亿补贴入口藏了，先关去广告进打卡页抓取，抓完再开。 设置里可改：捕获登录、失败重试、提前检查、过期提醒、补签和定时；点脚本里「立即检查登录」看最近抓取。
+#!desc = 用法：装好后打开拼多多，点百亿补贴，进会员打卡页一次，看到获取成功即可；消费券点亮再打开百亿补贴消费券页一次。之后每天8:30自动打卡和点亮消费券，14:18补签，白天不弹窗，22:00汇总。状态待真机确认。注意：和拼多多去广告同域名Mitm可共存；若去广告把百亿补贴入口藏了，先关去广告进打卡页抓取，抓完再开。 捕获登录保持开（静默续新防过期），抓到后关「弹窗提醒」就不弹，别关捕获。设置里可改：捕获登录、弹窗提醒、失败重试、提前检查、过期提醒、补签和定时；点脚本里「立即检查登录」看最近抓取。
 #!author = KEMO
 #!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-128.png
 #!homepage = https://github.com/z13193041903/Loon-
 
 [Argument]
-capture = switch,true,type=boolean,tag=捕获登录（保持打开）,desc=开着时抓到/续新登录就弹窗，打开抓到就弹窗、同一波请求5秒内只弹一次；关掉就不抓不弹窗，也不会续新，容易过期
+capture = switch,true,type=boolean,tag=捕获登录（保持打开）,desc=保持打开，打开App自动续新登录防过期；关掉不会续新，登录过期就断
+popup = switch,true,type=boolean,tag=弹窗提醒,desc=开着抓到只弹一行；关掉不弹，捕获照常续新。抓到后关这个，别关捕获登录
 retry = input,"3",type=number,tag=失败重试次数,desc=网络错误或服务器忙时自动重试，只能填0-5，登录过期不重试
 precheck = input,"30",type=number,tag=提前检查分钟,desc=签到前检查登录新鲜度的参考分钟数，点立即检查可看最近抓取时间
 expireNotify = switch,true,type=boolean,tag=过期立即提醒,desc=登录过期当天立刻提醒一次，不用等晚上10点汇总
@@ -14,13 +15,13 @@ cron = input,"30 8 * * *",type=string,tag=定时参数,desc=符合CRON格式，�
 makeupCron = input,"18 14 * * *",type=string,tag=补签定时参数,desc=下午补签时间，符合CRON格式
 
 [Script]
-http-request ^https:\/\/m\.pinduoduo\.net\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo6.js, tag=拼多多打卡获取登录状态, enable={capture}, argument=plugin=拼多多打卡
-http-request ^https:\/\/api\.pinduoduo\.com\/api\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo6.js, tag=拼多多打卡获取登录状态2, enable={capture}, argument=plugin=拼多多打卡
-http-request ^https:\/\/mobile\.yangkeduo\.com\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo6.js, tag=拼多多打卡获取登录状态3, enable={capture}, argument=plugin=拼多多打卡
-cron ({cron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo6.js, tag=拼多多打卡8点30, timeout=180, argument=plugin=拼多多打卡&retry={retry}&precheck={precheck}&expireNotify={expireNotify}
-cron ({makeupCron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo6.js, tag=拼多多打卡14点18补签, timeout=180, argument=plugin=拼多多打卡&retry={retry}&precheck={precheck}&expireNotify={expireNotify}, enable={makeup}
+http-request ^https:\/\/m\.pinduoduo\.net\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo7.js, tag=拼多多打卡获取登录状态, enable={capture}, argument=plugin=拼多多打卡&popup={popup}
+http-request ^https:\/\/api\.pinduoduo\.com\/api\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo7.js, tag=拼多多打卡获取登录状态2, enable={capture}, argument=plugin=拼多多打卡&popup={popup}
+http-request ^https:\/\/mobile\.yangkeduo\.com\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo7.js, tag=拼多多打卡获取登录状态3, enable={capture}, argument=plugin=拼多多打卡&popup={popup}
+cron ({cron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo7.js, tag=拼多多打卡8点30, timeout=180, argument=plugin=拼多多打卡&retry={retry}&precheck={precheck}&expireNotify={expireNotify}
+cron ({makeupCron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo7.js, tag=拼多多打卡14点18补签, timeout=180, argument=plugin=拼多多打卡&retry={retry}&precheck={precheck}&expireNotify={expireNotify}, enable={makeup}
 
-generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo6.js, tag=拼多多打卡-立即检查登录, timeout=30, argument=plugin=拼多多打卡&mode=check&precheck={precheck}
+generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo7.js, tag=拼多多打卡-立即检查登录, timeout=30, argument=plugin=拼多多打卡&mode=check&precheck={precheck}
 
 [Mitm]
 hostname = m.pinduoduo.net, api.pinduoduo.com, mobile.yangkeduo.com
