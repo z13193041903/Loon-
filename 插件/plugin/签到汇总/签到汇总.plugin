@@ -1,13 +1,17 @@
 #!name = 签到汇总
-#!desc = 用法：每天22:00自动汇总星星充电、莱充、T3打车、QQ音乐、美团返返、笔笔省、歪麦、小蚕、拼多多打卡的签到结果，记录存5天，最新在上。查记录：插件详情页脚本里点「查签到汇总」运行按钮，汇总文本直接显示在Loon里，不用等弹窗。设置里的文本框是手动填参数用的，脚本不能把汇总写进设置框。注意：各签到插件要装好启用，这个只负责汇总。
+#!desc = 用法：每天22:00自动汇总星星充电、莱充、T3打车、QQ音乐、美团返返、笔笔省、歪麦、小蚕、拼多多打卡的签到结果，记录存5天，最新在上。查记录：插件详情页脚本里点「查签到汇总」运行按钮，汇总文本直接显示在Loon里，不用等弹窗。设置里的文本框是手动填参数用的，脚本不能把汇总写进设置框。发QQ邮箱：在设置里填收件邮箱和Resend密钥（不用QQ密码，密钥只填在自己手机设置里，不要发给别人），22:00汇总同时发邮件。注意：各签到插件要装好启用，这个只负责汇总。
 #!author = KEMO
 #!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-128.png
 #!homepage = https://github.com/z13193041903/Loon-
 
 [Argument]
 cron = input,"0 22 * * *",type=string,tag=汇总定时参数,desc=每天汇总时间，符合CRON格式，默认晚上10点
+email = input,"",type=string,tag=收件邮箱（QQ邮箱）,desc=填你的QQ邮箱，汇总发到这里；不填不发邮件
+resendKey = input,"",type=string,tag=发信密钥（Resend）,desc=在resend.com免费注册后创建的API密钥，只填自己手机里，不要发给别人；不用QQ密码
+mailFrom = input,"onboarding@resend.dev",type=string,tag=发件地址,desc=没绑域名就用这个，只能发到注册Resend用的邮箱；绑了域名改成自己域名邮箱
 
 [Script]
 generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/querytoday.js, tag=查签到汇总, img-url=list.bullet.clipboard.system, timeout=30
 generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/queryhistory.js, tag=查签到历史, img-url=clock.arrow.circlepath.system, timeout=30
-cron ({cron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/summary.js, tag=签到汇总晚10点, timeout=30
+cron ({cron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/summary.js, tag=签到汇总晚10点, timeout=60, argument=email={email}&resendKey={resendKey}&mailFrom={mailFrom}
+generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/emailtest.js, tag=发送测试邮件, img-url=envelope.system, timeout=60, argument=email={email}&resendKey={resendKey}&mailFrom={mailFrom}

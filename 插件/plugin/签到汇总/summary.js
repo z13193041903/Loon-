@@ -22,6 +22,12 @@
   hist.unshift({date:ds,title:title,body:body});
   hist=hist.slice(0,5);
   $persistentStore.write(JSON.stringify(hist),"kemo_signin_history_v1");
-  $notification.post(title,"点开没了也没事，Loon脚本任务里点开签到汇总插件查",body);
-  $done({});
+  $notification.post(title,"点开没了也没事，点查签到汇总看5天",body);
+  var arg={};String(typeof $argument!=="undefined"?$argument:"").split("&").forEach(function(kv){var i=kv.indexOf("=");if(i>0)arg[kv.slice(0,i)]=decodeURIComponent(kv.slice(i+1));});
+  if(arg.email&&arg.resendKey){
+    $httpClient.post({url:"https://api.resend.com/emails",headers:{"Authorization":"Bearer "+arg.resendKey,"Content-Type":"application/json"},body:JSON.stringify({from:arg.mailFrom||"onboarding@resend.dev",to:[arg.email],subject:title,text:title+"\n\n"+body})},function(err,resp,data){
+      if(err||!resp||resp.status>=300)$notification.post("📧 汇总邮件没发出去","","检查收件邮箱和发信密钥，或点发送测试邮件看原因");
+      $done({});
+    });
+  }else $done({});
 })();
