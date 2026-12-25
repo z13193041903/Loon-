@@ -241,6 +241,7 @@ async function runDaily() {
 
   if (!acc.token) {
     notify("还没抓到登录信息 ⚠️", "请先打开捷停车 App，进一次停车币页面，插件会自动保存。");
+    recordSummaryJtc(false, "还没捕获登录，打开一次App", true);
     return $done();
   }
   if (!acc.userId) acc.userId = userIdFromToken(acc.token);
@@ -266,7 +267,7 @@ async function runDaily() {
       } else { log("token 刷新未成功(继续用旧token试): " + JSON.stringify(r).slice(0, 120)); }
     } catch (e) { log("token 刷新网络出错(继续试): " + e); }
   }
-  if (tokenDead) { alertOffline("登录信息已过期。"); return $done(); }
+  if (tokenDead) { alertOffline("登录信息已过期。"); recordSummaryJtc(false, "登录过期，打开一次App", true); return $done(); }
 
   const lines = [];
   let totalGain = 0;
@@ -385,7 +386,21 @@ async function runDaily() {
   } else {
     log("今天已汇报过且已签到，本次检查静默");
   }
+  recordSummaryJtc(!!signed, signed ? ("已签到" + (totalGain ? " +" + totalGain : "")) : "签到未成功，后面检查还会重试", !!tokenDead);
   $done();
+}
+
+
+function recordSummaryJtc(ok, reward, expired) {
+  try {
+    var _d = new Date();
+    var _ds = _d.getFullYear() + "-" + (_d.getMonth() + 1) + "-" + _d.getDate();
+    var _all = {};
+    try { _all = JSON.parse($persistentStore.read("kemo_signin_results_v1") || "{}"); } catch (e) {}
+    if (!_all[_ds]) _all[_ds] = {};
+    _all[_ds]["捷停车"] = { ok: !!ok, reward: ok ? String(reward || "已签到") : "", msg: ok ? "" : String(reward || "没成功"), expired: !!expired, ts: Date.now() };
+    $persistentStore.write(JSON.stringify(_all), "kemo_signin_results_v1");
+  } catch (e) {}
 }
 
 // ---------- 入口 ----------

@@ -177,6 +177,7 @@ async function doCheckin(acc, index, total) {
       "请开启「捕获Token」后操作一次",
       "插件设置 → 打开捕获Token开关 → 打开荣威App进入签到页面 → 收到捕获成功通知后关闭开关。多账号可在「账号列表」参数中填写。"
     );
+    recordSummary(false, "还没捕获Token，打开荣威App签到页一次", true);
     $.done();
     return;
   }
@@ -185,4 +186,36 @@ async function doCheckin(acc, index, total) {
 
   const results = [];
   for (let i = 0; i < ACCOUNTS.length; i++) {
-    const r = await doCheckin(ACCO
+    const r = await doCheckin(ACCOUNTS[i], i, ACCOUNTS.length);
+    results.push(r);
+  }
+  const ok = results.some((r) => r.includes("✅") || r.includes("🎬"));
+  const gained = results.join(" ").match(/\+(\d+)积分/);
+  recordSummary(ok, ok ? ("已签到" + (gained ? " +" + gained[1] : "")) : results.join("；").slice(0, 60), results.some((r) => r.includes("Token已失效")));
+  notify("荣威签到", ok ? "今日完成 ✅" : "签到未成功 ❌", results.join("\n"));
+  $.done();
+})();
+
+// ---------- 汇总记录 ----------
+function recordSummary(ok, reward, expired) {
+  try {
+    const d = new Date();
+    const ds = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+    let all = {};
+    try { all = JSON.parse($persistentStore.read("kemo_signin_results_v1") || "{}"); } catch (e) {}
+    if (!all[ds]) all[ds] = {};
+    all[ds]["荣威"] = { ok: !!ok, reward: String(reward || ""), msg: ok ? "" : String(reward || "没成功"), expired: !!expired, ts: Date.now() };
+    $persistentStore.write(JSON.stringify(all), "kemo_signin_results_v1");
+  } catch (e) {}
+}
+
+// ---------- Env 垫片（Loon） ----------
+function Env(name) {
+  return {
+    name: name,
+    get: function (opts, cb) { $httpClient.get(opts, function (err, resp, body) { cb(err, resp, body); }); },
+    post: function (opts, cb) { $httpClient.post(opts, function (err, resp, body) { cb(err, resp, body); }); },
+    notify: function (title, sub, body) { $notification.post(title, sub || "", body || ""); },
+    done: function () { $done({}); },
+  };
+}

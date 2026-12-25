@@ -1,5 +1,5 @@
 #!name = 签到汇总
-#!desc = 用法：每天22:00自动汇总星星充电、莱充、T3打车、QQ音乐、美团返返、笔笔省、歪麦、小蚕、拼多多打卡、一点点奶茶、茉莉奶白、特来电、WPS共13个的签到结果，记录存5天，最新在上。查记录：插件详情页脚本里点「查签到汇总」运行按钮，汇总文本直接显示在Loon里，不用等弹窗。设置里的文本框是手动填参数用的，脚本不能把汇总写进设置框。发QQ邮箱：在设置里填收件邮箱和Resend密钥（不用QQ密码，密钥只填在自己手机设置里，不要发给别人），22:00汇总同时发邮件。特来电重点监测：失败或今天没结果，汇总第一行🚨【特来电漏签风险】，弹窗和邮件标题都带🚨。注意：各签到插件要装好启用，这个只负责汇总。
+#!desc = 用法：每天22:00自动汇总星星充电、莱充、T3打车、QQ音乐、美团返返、笔笔省、歪麦、小蚕、拼多多打卡、一点点奶茶、茉莉奶白、特来电、WPS、荣威、捷停车共15个的签到结果，记录存5天，最新在上。查记录：插件详情页脚本里点「查签到汇总」运行按钮，汇总文本直接显示在Loon里，不用等弹窗。设置里的文本框是手动填参数用的，脚本不能把汇总写进设置框。发QQ邮箱：在设置里填收件邮箱和Resend密钥（不用QQ密码，密钥只填在自己手机设置里，不要发给别人），22:00汇总同时发邮件。特来电重点监测：失败或今天没结果，汇总第一行🚨【特来电漏签风险】，弹窗和邮件标题都带🚨。注意：各签到插件要装好启用，这个只负责汇总。
 #!author = KEMO
 #!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-full.svg?v=20261226c
 #!homepage = https://github.com/z13193041903/Loon-
@@ -13,5 +13,5 @@ mailFrom = input,"onboarding@resend.dev",type=string,tag=发件地址,desc=没�
 [Script]
 generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/querytoday.js?v=20261226a, tag=查签到汇总, img-url=list.bullet.clipboard.system, timeout=30
 generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/queryhistory.js?v=20261226a, tag=查签到历史, img-url=clock.arrow.circlepath.system, timeout=30
-cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/summary.js?v=20261226e", {${email}, ${resendKey}, ${mailFrom}}) with timeout=60, tag="签到汇总晚10点"
+cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/summary.js?v=20261226f", {${email}, ${resendKey}, ${mailFrom}}) with timeout=60, tag="签到汇总晚10点"
 generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/emailtest.js?v=20261226a, tag=发送测试邮件, img-url=envelope.system, timeout=60, argument=[{email},{resendKey},{mailFrom}]
