@@ -33,7 +33,7 @@
       var _lastCap=parseInt($persistentStore.read("kemo_last_capture_"+s.plugin)||"0",10)||0;
       if(!_lastCap||Date.now()-_lastCap>72*3600000){
         var _hk="kemo_health_notified_"+s.plugin;
-        if($persistentStore.read(_hk)!==today()){$persistentStore.write(today(),_hk);$notification.post("⚠️ "+s.plugin+" 登录久未续新","","打开一次App即可续新");}
+        if($persistentStore.read(_hk)!==today()){$persistentStore.write(today(),_hk);$notification.post((s.plugin==="特来电"?"🚨【特来电漏签风险】":"⚠️ ")+s.plugin+" 登录久未续新","","打开一次特来电小程序签到页续新，别漏了365天打卡");}
       }
     }
   }catch(e){}
@@ -68,7 +68,10 @@
           try{
             if(k==="kemo_signin_results_v1"&&v){
               var all=JSON.parse(v);var r=(all[today()]||{})[s.plugin];
-              if(r&&!r.ok&&r.expired){
+              if(r&&!r.ok&&s.plugin==="特来电"){
+                // 重点监测：每次重试失败都立刻紧急弹窗，不等22:00汇总
+                $notification.post("🚨【特来电漏签风险】特来电没签成功","","赶紧打开特来电小程序→我的→签到手动打卡，别断365天。原因："+String(r.msg||"没成功").slice(0,80)+"（12:25/20:25/21:30还会自动重试）");
+              }else if(r&&!r.ok&&r.expired){
                 var flagKey="kemo_expire_notified_"+s.plugin;
                 if($persistentStore.read(flagKey)!==today()){
                   origWrite.call($persistentStore,today(),flagKey);
@@ -88,7 +91,7 @@
 
 // 特来电 Loon版（作者KEMO，待真机确认）
 // 来源核实：鲸屿 ZenmoFeiShi/Qx 仓库 teld.js v1.0.0（2026-12-24，明文可读，非混淆）。
-// 本版只做Loon适配：QX的$prefs/$task/$notify换成Loon写法，结果进22:00签到汇总，白天不弹窗；捕获保持开静默续新，弹窗提醒单独开关只弹一行。
+// 本版只做Loon适配：QX的$prefs/$task/$notify换成Loon写法，结果进22:00签到汇总；特来电重点防漏签8:25/12:25/20:25/21:30四次，失败立刻弹🚨【特来电漏签风险】；捕获保持开静默续新，弹窗提醒单独开关只弹一行。
 var $prefs={valueForKey:function(k){return $persistentStore.read(k);},setValueForKey:function(v,k){$persistentStore.write(v,k);}};
 function __kemoSave(ok,msg){
   try{var key="kemo_signin_results_v1";var all={};try{all=JSON.parse($persistentStore.read(key)||"{}");}catch(e){}
