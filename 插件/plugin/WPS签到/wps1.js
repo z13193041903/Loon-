@@ -1,14 +1,16 @@
-// WPS签到 Loon版（作者KEMO，待真机确认）
-// 自己的版本，替代小白脸版：不用百度API Key/验证码。每日签到（积分）+ 打卡领会员（攒会员天数）。
+// WPS签到 Loon版（作者KEMO，待真机确认）v20261226e
+// 三项全做：1福利中心打卡免费领会员(连续7天) 2天天抽奖免费3次 3任务中心签到领奖励(周末1天会员)。不用百度API Key/验证码。
 // 接口与加密口径参考公开脚本 MaYIHEI/paperclip app/wps（2026-12-25版）核对后适配；捕获保持开静默续新，弹窗单独开关只弹一行，结果进22:00签到汇总（第13个）。
 var KEMO_WPS = (function () {
-  var s = { popup: true, retry: 3, precheck: 30, exchangeDays: 1, mode: "" };
+  var s = { popup: true, retry: 3, precheck: 30, exchangeDays: 1, lottery: true, lotteryTimes: 3, mode: "" };
   if (typeof $argument === "object" && $argument) {
     var o = $argument;
     if (o.popup !== undefined) s.popup = o.popup !== false && o.popup !== "false";
     if (o.retry !== undefined) s.retry = Math.max(0, Math.min(5, parseInt(o.retry, 10) || 0));
     if (o.precheck !== undefined) s.precheck = parseInt(o.precheck, 10) || 30;
     if (o.exchangeDays !== undefined) s.exchangeDays = Math.max(0, Math.min(30, parseInt(o.exchangeDays, 10) || 0));
+    if (o.lottery !== undefined) s.lottery = o.lottery !== false && o.lottery !== "false";
+    if (o.lotteryTimes !== undefined) s.lotteryTimes = Math.max(0, Math.min(10, parseInt(o.lotteryTimes, 10) || 0));
     if (o.mode) s.mode = String(o.mode);
   }
   var raw = (typeof $argument === "string") ? $argument : "";
@@ -31,7 +33,7 @@ function kemoRecord(ok, reward, msg) {
     var key = "kemo_signin_results_v1", all = {};
     try { all = JSON.parse(store(key) || "{}"); } catch (e) {}
     var ds = todayStr(); if (!all[ds]) all[ds] = {};
-    all[ds]["WPS"] = { ok: !!ok, reward: reward || "", total: "", msg: String(msg || "").slice(0, 120), expired: /过期|失效|未登录|重新打开|未抓取|缺少/.test(String(msg || "")) };
+    all[ds]["WPS"] = { ok: !!ok, reward: reward || "", total: "", msg: String(msg || "").slice(0, 160), expired: /过期|失效|未登录|重新打开|未抓取|缺少/.test(String(msg || "")) };
     save(key, JSON.stringify(all));
   } catch (e) {}
 }
@@ -77,6 +79,7 @@ var COMPONENT = "https://personal-act.wps.cn/activity-rubik/activity/component_a
 var PAGE_INFO = "https://personal-act.wps.cn/activity-rubik/activity/page_info";
 var FLZX = { activity_number: "HD2025031721339450", page_number: "YM2025060910400185" };
 var FRAGMENT = { component_number: "ZJ2025061815352884", component_node_id: "FN1769668388sb3w", type: 42 };
+var LOTTERY = { component_number: "ZJ2025092916519174", component_node_id: "FN1779447163CApn", type: 45, session_id: 3002 };
 
 async function loginUid() {
   var r = await httpReq("GET", ISLOGIN);
@@ -88,7 +91,7 @@ async function loginUid() {
 async function taskSignIn(uid, results) {
   var di = await httpReq("GET", DAY_INFO);
   var info = ((safeJson(di.body) || {}).data || {}).info || {};
-  if (info.has_sign) { results.push("✅ 每日签到:已签到"); return true; }
+  if (info.has_sign) { results.push("✅ 任务签到:已签到"); return true; }
   var ek = await httpReq("GET", ENC_KEY);
   var pub = (safeJson(ek.body) || {}).data;
   if (!pub) throw new Error("公钥获取失败");
@@ -101,11 +104,11 @@ async function taskSignIn(uid, results) {
   var j = safeJson(r.body);
   if (j && j.result === "ok") {
     var names = (((j.data || {}).rewards) || []).map(function (x) { return x.reward_name; }).filter(Boolean);
-    results.push("✅ 每日签到:成功" + (names.length ? " " + names.join("/") : ""));
+    results.push("✅ 任务签到:成功" + (names.length ? " " + names.join("/") : ""));
     return true;
   }
   var st = classify(j && (j.ext_msg || j.msg), "已签到");
-  results.push(st.e + " 每日签到:" + st.t);
+  results.push(st.e + " 任务签到:" + st.t);
   return st.e === "✅";
 }
 
@@ -117,13 +120,14 @@ async function taskFragment(results) {
   var list = (j0 && j0.result === "ok" && Array.isArray(j0.data)) ? j0.data : [];
   var node = null;
   list.forEach(function (c) { if (c && c.number === FRAGMENT.component_number && c.component_node_id === FRAGMENT.component_node_id) node = c; });
-  if (!node) { results.push("⚠️ 打卡领会员:未取到状态跳过(防清零)"); return false; }
+  if (!node) { results.push("⚠️ 福利打卡:未取到状态跳过(防清零)"); return false; }
   var fc = node.fragment_collect || {};
   var seriesId = fc.sign_series_id || "";
   var records = fc.sign_records || [];
   var today = beijingDate();
   var rec = records.filter(function (x) { return x && x.sign_date === today; })[0];
-  if (rec && rec.sign_status === "signed") { results.push("✅ 打卡领会员:已打卡"); return true; }
+  var signedDays = records.filter(function(x){return x && x.sign_status==="signed";}).length;
+  if (rec && rec.sign_status === "signed") { results.push("✅ 福利打卡:今日已打卡(已坚持"+signedDays+"天)"); return true; }
   var signIn = async function (sid, isNew) {
     var reqObj = {
       component_uniq_number: { activity_number: FLZX.activity_number, page_number: FLZX.page_number, component_number: FRAGMENT.component_number, component_node_id: FRAGMENT.component_node_id },
@@ -139,12 +143,44 @@ async function taskFragment(results) {
   var j = out.j;
   if (j && j.result === "ok") {
     var inner = ((j.data || {}).fragment_collect) || {};
-    if (inner.success === true) { results.push("✅ 打卡领会员:成功" + (isNew ? "(新序列)" : "")); return true; }
+    if (inner.success === true) { results.push("✅ 福利打卡:成功(已坚持"+(signedDays+1)+"天)"); return true; }
     var st1 = classify(inner.reason || j.msg, "已打卡");
-    results.push(st1.e + " 打卡领会员:" + st1.t); return st1.e === "✅";
+    results.push(st1.e + " 福利打卡:" + st1.t); return st1.e === "✅";
   }
   var st2 = classify(j && (j.msg || j.ext_msg), "已打卡");
-  results.push(st2.e + " 打卡领会员:" + st2.t); return st2.e === "✅";
+  results.push(st2.e + " 福利打卡:" + st2.t); return st2.e === "✅";
+}
+
+async function taskLottery(results) {
+  var filter = encodeURIComponent(JSON.stringify({ cs_from: "", mk_key: "", position: "ios_flzx_grzxsdjg3001" }));
+  var r0 = await httpReq("GET", PAGE_INFO + "?activity_number=" + FLZX.activity_number + "&page_number=" + FLZX.page_number + "&filter_params=" + filter);
+  var j0 = safeJson(r0.body);
+  var list = (j0 && j0.result === "ok" && Array.isArray(j0.data)) ? j0.data : [];
+  var node = null;
+  list.forEach(function(c){ if(c && c.number===LOTTERY.component_number && c.component_node_id===LOTTERY.component_node_id) node=c; });
+  if (!node) { results.push("⚠️ 天天抽奖:未取到状态跳过"); return false; }
+  var lv = node.lottery_v2 || {}; var sessions = lv.lottery_list || [];
+  var sess = sessions.filter(function(x){return x && x.session_status==="IN_PROGRESS";})[0] || sessions[0];
+  var sessionId = (sess && sess.session_id) || LOTTERY.session_id;
+  var times = (sess && sess.times) || 0;
+  if (times < 1) { results.push("✅ 天天抽奖:今日暂无免费次数(10点后刷新,补签再抽)"); return true; }
+  var want = Math.min(times, KEMO_WPS.lotteryTimes);
+  var prizes = [], done = 0;
+  for (var i=0;i<want;i++) {
+    var reqObj={component_uniq_number:{activity_number:FLZX.activity_number,page_number:FLZX.page_number,component_number:LOTTERY.component_number,component_node_id:LOTTERY.component_node_id},component_type:LOTTERY.type,component_action:"lottery_v2.exec",lottery_v2:{session_id:sessionId}};
+    var r=await httpReq("POST",COMPONENT,{body:JSON.stringify(reqObj)}); var j=safeJson(r.body);
+    var inner=((j||{}).data||{}).lottery_v2||{};
+    if (j && j.result==="ok" && inner.success===true) { done++; prizes.push(inner.reward_name||"奖品"); }
+    else {
+      var reason=inner.send_msg||inner.reason||(inner.error_code===10005?"次数用完":"")||(j&&(j.msg||j.ext_msg))||"";
+      var st=classify(reason,"已抽完");
+      if (st.e==="✅") break;
+      results.push(st.e+" 天天抽奖:抽了"+done+"/"+want+"次 "+st.t); return false;
+    }
+    if (i+1<want) await sleep(1500);
+  }
+  results.push("✅ 天天抽奖:"+done+"次 "+prizes.join("/"));
+  return true;
 }
 
 async function runOnce() {
@@ -162,9 +198,14 @@ async function runOnce() {
   var okFrag = true;
   if (KEMO_WPS.exchangeDays > 0) {
     try { okFrag = await taskFragment(results); }
-    catch (e) { results.push("❌ 打卡领会员:" + String(e && e.message || e).slice(0, 40)); okFrag = false; }
-  } else results.push("ℹ️ 打卡领会员:兑换天数0已关");
-  return { ok: okSign && okFrag, results: results };
+    catch (e) { results.push("❌ 福利打卡:" + String(e && e.message || e).slice(0, 40)); okFrag = false; }
+  } else results.push("ℹ️ 福利打卡:兑换天数0已关");
+  var okLot = true;
+  if (KEMO_WPS.lottery && KEMO_WPS.lotteryTimes > 0) {
+    try { okLot = await taskLottery(results); }
+    catch (e) { results.push("❌ 天天抽奖:" + String(e && e.message || e).slice(0, 40)); okLot = false; }
+  } else results.push("ℹ️ 天天抽奖:已关");
+  return { ok: okSign && okFrag && okLot, results: results };
 }
 
 (async function main() {
@@ -174,7 +215,7 @@ async function runOnce() {
   for (var attempt = 0; attempt <= KEMO_WPS.retry; attempt++) {
     try {
       var out = await runOnce();
-      var reward = out.results.join("；").slice(0, 80);
+      var reward = out.results.join("；").slice(0, 160);
       kemoRecord(out.ok, reward, out.ok ? "" : out.results.filter(function (x) { return /^[⚠️❌]/.test(x); }).join("；"));
       notify(out.ok ? "✅ WPS签到完成" : "⚠️ WPS有没完成", out.results.join("\n"));
       $done({}); return;

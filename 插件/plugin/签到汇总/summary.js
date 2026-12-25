@@ -13,7 +13,7 @@
       return;
     }
     total++;
-    if(r.ok){okCount++;var line="✅ "+n+"\u3000已签到";var m=String(r.reward||"").match(/[\d.]+/);if(m&&Number(m[0])>0)line+="\u3000+"+m[0];okLines.push(line);}
+    if(r.ok){okCount++;var rw=String(r.reward||"").slice(0,160);var line;if(rw.indexOf("；")>=0)line="✅ "+n+"\u3000"+rw;else{line="✅ "+n+"\u3000已签到";var m=rw.match(/[\d.]+/);if(m&&Number(m[0])>0)line+="\u3000+"+m[0];}okLines.push(line);}
     else if(n==="特来电")urgentLines.push("🚨【特来电漏签风险】特来电\u3000没签成功："+(String(r.msg||"没成功").slice(0,60))+"，赶紧手动打卡，别断365天");
     else if(r.expired)badLines.push("⚠️ "+n+"\u3000登录过期，打开一次"+(n==="歪麦"||n==="小蚕"||n==="拼多多打卡"?"APP":"小程序")+"点一次");
     else badLines.push("❌ "+n+"\u3000"+(String(r.msg||"没成功").slice(0,40)));

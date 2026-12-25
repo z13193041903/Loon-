@@ -13,5 +13,5 @@ mailFrom = input,"onboarding@resend.dev",type=string,tag=发件地址,desc=没�
 [Script]
 generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/querytoday.js?v=20261226a, tag=查签到汇总, img-url=list.bullet.clipboard.system, timeout=30
 generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/queryhistory.js?v=20261226a, tag=查签到历史, img-url=clock.arrow.circlepath.system, timeout=30
-cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/summary.js?v=20261226d", {${email}, ${resendKey}, ${mailFrom}}) with timeout=60, tag="签到汇总晚10点"
+cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/summary.js?v=20261226e", {${email}, ${resendKey}, ${mailFrom}}) with timeout=60, tag="签到汇总晚10点"
 generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/签到汇总/emailtest.js?v=20261226a, tag=发送测试邮件, img-url=envelope.system, timeout=60, argument=[{email},{resendKey},{mailFrom}]

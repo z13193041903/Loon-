@@ -1,5 +1,5 @@
 #!name = WPS签到
-#!desc = 用法：装好后打开WPS App，进任务中心/福利中心（天天领福利）停留1秒，看到「WPS ✅已捕获」即可，之后每天9:05自动签到+打卡领会员，14:05补签，22:00进签到汇总（第13个）。这是KEMO自己的版本，替代小白脸版（把他的关掉，别两个一起开）：不用填百度API Key、不用验证码。兑换天数：填1=每天打卡领会员攒会员天数，填0=只签到不打卡。捕获登录保持开（静默续新防过期），抓到后关「弹窗提醒」就不弹，别关捕获。设置里可改：捕获登录、弹窗提醒、失败重试、提前检查、兑换天数和定时；点脚本里「立即检查登录」看最近抓取。状态待真机确认。
+#!desc = 用法：装好后打开WPS App，进任务中心/福利中心（天天领福利）停留1秒，看到「WPS ✅已捕获」即可，之后每天9:05三项全做：福利中心打卡领会员+天天抽奖免费3次+任务中心签到，14:05补签(抽奖10点后刷新靠补签兜底)，22:00进签到汇总（第13个）。这是KEMO自己的版本，替代小白脸版（把他的关掉，别两个一起开）：不用填百度API Key、不用验证码。兑换天数：填1=每天打卡领会员攒会员天数，填0=只签到不打卡。捕获登录保持开（静默续新防过期），抓到后关「弹窗提醒」就不弹，别关捕获。设置里可改：捕获登录、弹窗提醒、失败重试、提前检查、兑换天数和定时；点脚本里「立即检查登录」看最近抓取。状态待真机确认。
 #!author = KEMO
 #!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-full.svg?v=20261226c
 #!homepage = https://github.com/z13193041903/Loon-
@@ -14,12 +14,14 @@ exchangeDays = input,"1",type=number,tag=兑换天数,desc=填1每天打卡领�
 cronSign = input,"5 9 * * *",type=string,tag=签到定时（9:05）,desc=每天签到时间，符合CRON格式，改完保存即生效
 cronMakeup = input,"5 14 * * *",type=string,tag=补签定时（14:05）,desc=没成功下午补一次，符合CRON格式
 makeup = switch,true,type=boolean,tag=下午补签,desc=保持打开：14:05自动补签一次
+lottery = switch,true,type=boolean,tag=天天抽奖,desc=保持打开：每天免费抽奖
+lotteryTimes = input,"3",type=number,tag=抽奖次数,desc=每天最多抽几次，填3抽满免费3次，填0不抽
 
 [Script]
-http-request ^https:\/\/personal-act\.wps\.cn\/activity-rubik\/activity\/page_info script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/WPS签到/wps1.js?v=20261226d, tag=WPS获取登录状态, requires-body=false, enable={capture}, argument=[{popup},{retry},{precheck},{exchangeDays}]
-cron ${cronSign} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/WPS签到/wps1.js?v=20261226d", {${popup}, ${retry}, ${precheck}, ${exchangeDays}}) with timeout=180, tag="WPS签到9:05"
-cron ${cronMakeup} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/WPS签到/wps1.js?v=20261226d", {${popup}, ${retry}, ${precheck}, ${exchangeDays}}) with enable=${makeup}, timeout=180, tag="WPS补签14:05"
-generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/WPS签到/wps1.js?v=20261226d, tag=WPS-立即检查登录, timeout=30, argument=plugin=WPS&mode=check&precheck={precheck}&exchangeDays={exchangeDays}
+http-request ^https:\/\/personal-act\.wps\.cn\/activity-rubik\/activity\/page_info script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/WPS签到/wps1.js?v=20261226e, tag=WPS获取登录状态, requires-body=false, enable={capture}, argument=[{popup},{retry},{precheck},{exchangeDays},{lottery},{lotteryTimes}]
+cron ${cronSign} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/WPS签到/wps1.js?v=20261226e", {${popup}, ${retry}, ${precheck}, ${exchangeDays}, ${lottery}, ${lotteryTimes}}) with timeout=180, tag="WPS签到9:05"
+cron ${cronMakeup} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/WPS签到/wps1.js?v=20261226e", {${popup}, ${retry}, ${precheck}, ${exchangeDays}, ${lottery}, ${lotteryTimes}}) with enable=${makeup}, timeout=180, tag="WPS补签14:05"
+generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/WPS签到/wps1.js?v=20261226e, tag=WPS-立即检查登录, timeout=30, argument=plugin=WPS&mode=check&precheck={precheck}&exchangeDays={exchangeDays}
 
 [Mitm]
 hostname = personal-act.wps.cn
