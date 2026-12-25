@@ -2,7 +2,7 @@
 #!desc = 🦆 在淘宝/京东/拼多多商品详情页展示「返鸭」APP预估返佣金额，并参考慢慢买展示历史价格趋势、判断是否涨价。首次使用：填写返鸭API地址与Token；需开启MitM并信任证书。
 #!author = z13193041903
 #!homepage = https://github.com/z13193041903/Loon-/tree/main/插件/plugin/返鸭
-#!icon = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/JD.png
+#!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-128.png
 #!tag = 功能增强,返利
 #!date = 2026-10-29
 #!type = normal
