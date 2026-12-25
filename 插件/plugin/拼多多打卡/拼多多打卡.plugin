@@ -15,13 +15,13 @@ cron = input,"30 8 * * *",type=string,tag=定时参数,desc=符合CRON格式，�
 makeupCron = input,"18 14 * * *",type=string,tag=补签定时参数,desc=下午补签时间，符合CRON格式
 
 [Script]
-http-request ^https:\/\/m\.pinduoduo\.net\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo7.js?v=20261224d, tag=拼多多打卡获取登录状态, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
-http-request ^https:\/\/api\.pinduoduo\.com\/api\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo7.js?v=20261224d, tag=拼多多打卡获取登录状态2, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
-http-request ^https:\/\/mobile\.yangkeduo\.com\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo7.js?v=20261224d, tag=拼多多打卡获取登录状态3, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
-cron ({cron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo7.js?v=20261224d, tag=拼多多打卡8点30, timeout=180, argument=[{popup},{retry},{precheck},{expireNotify}]
-cron ({makeupCron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo7.js?v=20261224d, tag=拼多多打卡14点18补签, timeout=180, argument=[{popup},{retry},{precheck},{expireNotify}], enable={makeup}
+http-request ^https:\/\/m\.pinduoduo\.net\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo7.js?v=20261226a, tag=拼多多打卡获取登录状态, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
+http-request ^https:\/\/api\.pinduoduo\.com\/api\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo7.js?v=20261226a, tag=拼多多打卡获取登录状态2, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
+http-request ^https:\/\/mobile\.yangkeduo\.com\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo7.js?v=20261226a, tag=拼多多打卡获取登录状态3, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
+cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo7.js?v=20261226a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=180, tag="拼多多打卡8点30"
+cron ${makeupCron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo7.js?v=20261226a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with enable=${makeup}, timeout=180, tag="拼多多打卡14点18补签"
 
-generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo7.js?v=20261224d, tag=拼多多打卡-立即检查登录, timeout=30, argument=plugin=拼多多打卡&mode=check&precheck={precheck}
+generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/拼多多打卡/pinduoduo7.js?v=20261226a, tag=拼多多打卡-立即检查登录, timeout=30, argument=plugin=拼多多打卡&mode=check&precheck={precheck}
 
 [Mitm]
 hostname = m.pinduoduo.net, api.pinduoduo.com, mobile.yangkeduo.com

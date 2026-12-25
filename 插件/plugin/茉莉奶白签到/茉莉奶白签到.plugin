@@ -1,0 +1,26 @@
+#!name = 茉莉奶白签到
+#!desc = 用法：装好后打开茉莉奶白小程序一次，看到已捕获即可。之后每天8:25、12:25、20:25自动签到领天数阶梯奖励，活动ID按月自动获取，14:25补签，白天不弹窗，22:00汇总。捕获登录保持开（静默续新防过期），抓到后关「弹窗提醒」就不弹，别关捕获。设置里可改：捕获登录、弹窗提醒、失败重试、提前检查、过期提醒、补签和定时；点脚本里「立即检查登录」看最近抓取。状态待真机确认。
+#!author = KEMO
+#!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-128.png
+#!homepage = https://github.com/z13193041903/Loon-
+#!loon_version = 3.5.1(983)
+
+[Argument]
+capture = switch,true,type=boolean,tag=捕获登录（保持打开）,desc=保持打开，打开App自动续新登录防过期；关掉不会续新，登录过期就断
+popup = switch,true,type=boolean,tag=弹窗提醒,desc=开着抓到只弹一行；关掉不弹，捕获照常续新。抓到后关这个，别关捕获登录
+retry = input,"3",type=number,tag=失败重试次数,desc=网络错误或服务器忙时自动重试，只能填0-5，登录过期不重试
+precheck = input,"30",type=number,tag=提前检查分钟,desc=签到前检查登录新鲜度的参考分钟数，点立即检查可看最近抓取时间
+expireNotify = switch,true,type=boolean,tag=过期立即提醒,desc=登录过期当天立刻提醒一次，不用等晚上10点汇总
+makeup = switch,true,type=boolean,tag=下午补签,desc=上午没成功时下午自动补一次
+cron = input,"25 8,12,20 * * *",type=string,tag=定时参数,desc=符合CRON格式，改完保存即生效
+makeupCron = input,"25 14 * * *",type=string,tag=补签定时参数,desc=下午补签时间，符合CRON格式
+
+[Script]
+http-response ^https?:\/\/webapi\.qmai\.cn\/web\/account-center\/oauth\/(?:mini-app-login|bind-mobile) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/茉莉奶白签到/mollytea1.js?v=20261226a, tag=茉莉奶白获取登录状态, requires-body=true, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
+http-request ^https?:\/\/webapi\.qmai\.cn\/web\/(?!.*\/(?:log|report|track|stat)(?:[/?]|$)).* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/茉莉奶白签到/mollytea1.js?v=20261226a, tag=茉莉奶白刷新登录状态, requires-body=true, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
+cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/茉莉奶白签到/mollytea1.js?v=20261226a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=180, tag="茉莉奶白签到"
+cron ${makeupCron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/茉莉奶白签到/mollytea1.js?v=20261226a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with enable=${makeup}, timeout=180, tag="茉莉奶白签到补签"
+generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/茉莉奶白签到/mollytea1.js?v=20261226a, tag=茉莉奶白-立即检查登录, timeout=30, argument=plugin=茉莉奶白&mode=check&precheck={precheck}
+
+[Mitm]
+hostname = webapi.qmai.cn

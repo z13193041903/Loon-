@@ -15,12 +15,12 @@ cron = input,"0,5,10,15,20,25,30,35,40,45,50,55 * * * *",type=string,tag=定时�
 makeupCron = input,"0 14 * * *",type=string,tag=补签定时参数,desc=下午补签时间，符合CRON格式
 
 [Script]
-http-request ^https:\/\/u6\.y\.qq\.com\/cgi-bin\/musics\.fcg\?(?:[^&]*&)*_webcgikey=GetSignInSummary(?:_[A-Za-z0-9_]+)?(?:&|$) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/QQ音乐签到/qqmusic9.js?v=20261224d, tag=QQ音乐获取登录状态, requires-body=true, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
-cron ({cron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/QQ音乐签到/qqmusic9.js?v=20261224d, tag=QQ音乐签到, timeout=120, argument=[{popup},{retry},{precheck},{expireNotify}]
+http-request ^https:\/\/u6\.y\.qq\.com\/cgi-bin\/musics\.fcg\?(?:[^&]*&)*_webcgikey=GetSignInSummary(?:_[A-Za-z0-9_]+)?(?:&|$) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/QQ音乐签到/qqmusic9.js?v=20261226a, tag=QQ音乐获取登录状态, requires-body=true, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
+cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/QQ音乐签到/qqmusic9.js?v=20261226a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=120, tag="QQ音乐签到"
 
-cron ({makeupCron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/QQ音乐签到/qqmusic9.js?v=20261224d, tag=QQ音乐签到14点补签, timeout=180, argument=[{popup},{retry},{precheck},{expireNotify}], enable={makeup}
+cron ${makeupCron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/QQ音乐签到/qqmusic9.js?v=20261226a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with enable=${makeup}, timeout=180, tag="QQ音乐签到14点补签"
 
-generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/QQ音乐签到/qqmusic9.js?v=20261224d, tag=QQ音乐-立即检查登录, timeout=30, argument=plugin=QQ音乐&mode=check&precheck={precheck}
+generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/QQ音乐签到/qqmusic9.js?v=20261226a, tag=QQ音乐-立即检查登录, timeout=30, argument=plugin=QQ音乐&mode=check&precheck={precheck}
 
 [Mitm]
 hostname = u6.y.qq.com

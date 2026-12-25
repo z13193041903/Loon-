@@ -13,10 +13,10 @@ expireNotify = switch,true,type=boolean,tag=过期立即提醒,desc=登录过期
 cron = input,"29 9 * * *",type=string,tag=定时参数,desc=符合CRON格式，改完保存即生效；小蚕是9:29启动等到9:30抢
 
 [Script]
-http-request ^https:\/\/gw\.xiaocantech\.com\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan10.js?v=20261224d, tag=小蚕惠生活获取登录状态, requires-body=true, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
-cron ({cron}) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan10.js?v=20261224d, tag=小蚕惠生活9点30抢大牌券, timeout=180, argument=[{popup},{retry},{precheck},{expireNotify}]
+http-request ^https:\/\/gw\.xiaocantech\.com\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan10.js?v=20261226a, tag=小蚕惠生活获取登录状态, requires-body=true, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
+cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan10.js?v=20261226a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=180, tag="小蚕惠生活9点30抢大牌券"
 
-generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan10.js?v=20261224d, tag=小蚕-立即检查登录, timeout=30, argument=plugin=小蚕&mode=check&precheck={precheck}
+generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan10.js?v=20261226a, tag=小蚕-立即检查登录, timeout=30, argument=plugin=小蚕&mode=check&precheck={precheck}
 
 [Mitm]
 hostname = gw.xiaocantech.com
