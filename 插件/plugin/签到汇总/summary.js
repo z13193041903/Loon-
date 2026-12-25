@@ -1,6 +1,6 @@
 // KEMO统一签到汇总 22:00 存历史5天（作者KEMO）
 (function(){
-  var names=["星星充电","莱充","T3打车","QQ音乐","美团返返","笔笔省","歪麦","小蚕","拼多多打卡","一点点奶茶","茉莉奶白","特来电"];
+  var names=["星星充电","莱充","T3打车","QQ音乐","美团返返","笔笔省","歪麦","小蚕","拼多多打卡","一点点奶茶","茉莉奶白","特来电","WPS"];
   var d=new Date();var ds=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
   var all={};try{all=JSON.parse($persistentStore.read("kemo_signin_results_v1")||"{}");}catch(e){}
   var today=all[ds]||{};
