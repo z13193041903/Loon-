@@ -2,7 +2,7 @@
 #!desc = 🚗 上汽荣威多账号自动看视频签到，+5～15积分/天。  首次：进荣威App签到页一次。捕获登录保持开（静默续新防过期），抓到后关「弹窗提醒」就不弹，别关捕获。
 #!author = KEMO
 #!homepage = https://github.com/z13193041903/Loon-/tree/main/插件/plugin/上汽荣威签到
-#!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-128.png
+#!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-full.svg?v=20261226c
 #!tag = 签到,积分
 #!date = 2026-10-28
 #!type = normal

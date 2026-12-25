@@ -1,7 +1,7 @@
 #!name = 特来电签到
 #!desc = 用法：先在特来电小程序「我的→签到」选一个奖品并开始打卡，再进签到页一次，看到已捕获即可。之后每天重点防漏签：8:25打卡，12:25、20:25自动重试，21:30最后补签，22:00汇总；任一次失败立刻弹🚨【特来电漏签风险】，汇总里置顶，邮件标题也带🚨。注意：没选奖品开始打卡时不会乱签，会在汇总里提醒先选。捕获登录保持开（静默续新防过期），抓到后关「弹窗提醒」就不弹，别关捕获。设置里可改：捕获登录、弹窗提醒、失败重试、提前检查、紧急提醒、多次补签和定时；点脚本里「立即检查登录」看最近抓取。状态待真机确认。
 #!author = KEMO
-#!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-128.png
+#!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-full.svg?v=20261226c
 #!homepage = https://github.com/z13193041903/Loon-
 #!loon_version = 3.5.1(983)
 

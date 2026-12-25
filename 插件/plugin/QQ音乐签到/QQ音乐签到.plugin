@@ -1,7 +1,7 @@
 #!name = QQ音乐签到
 #!desc = 用法：装好后进QQ音乐金币签到页一次，看到获取成功通知即可。之后自动签到领金币。白天不弹窗，晚上10点统一提醒。注意：任务要先在App里完成，只领已可领的奖励。 捕获登录保持开（静默续新防过期），抓到后关「弹窗提醒」就不弹，别关捕获。设置里可改：捕获登录、弹窗提醒、失败重试、提前检查、过期提醒、补签和定时；点脚本里「立即检查登录」看最近抓取。
 #!author = KEMO
-#!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-128.png
+#!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-full.svg?v=20261226c
 #!homepage = https://github.com/z13193041903/Loon-
 
 [Argument]

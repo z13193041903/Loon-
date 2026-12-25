@@ -2,7 +2,7 @@
 #!desc = 🅿️ v1.1.1 捷停车自动签到领停车币：每日签到+浏览任务，自动刷新token，每天3次检查防漏签、已签到不重复打扰、掉线会提醒。首次使用：保持「抓取登录信息」打开 → 进捷停车App打开一次停车币页面 → 捕获登录保持开（静默续新防过期），抓到后关「弹窗提醒」就不弹，别关捕获。想马上测：点插件里的「捷停车-立即测试」。
 #!author = KEMO
 #!homepage = https://github.com/z13193041903/Loon-/tree/main/插件/plugin/捷停车签到
-#!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-128.png
+#!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-full.svg?v=20261226c
 #!tag = 签到,积分
 #!date = 2026-11-12
 #!version = 1.1.2

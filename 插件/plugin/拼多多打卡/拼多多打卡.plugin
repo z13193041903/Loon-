@@ -1,7 +1,7 @@
 #!name = 拼多多打卡
 #!desc = 用法：装好后打开拼多多，点百亿补贴，进会员打卡页一次，看到获取成功即可；消费券点亮再打开百亿补贴消费券页一次。之后每天8:30自动打卡和点亮消费券，14:18补签，白天不弹窗，22:00汇总。状态待真机确认。注意：和拼多多去广告同域名Mitm可共存；若去广告把百亿补贴入口藏了，先关去广告进打卡页抓取，抓完再开。 捕获登录保持开（静默续新防过期），抓到后关「弹窗提醒」就不弹，别关捕获。设置里可改：捕获登录、弹窗提醒、失败重试、提前检查、过期提醒、补签和定时；点脚本里「立即检查登录」看最近抓取。
 #!author = KEMO
-#!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-128.png
+#!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-full.svg?v=20261226c
 #!homepage = https://github.com/z13193041903/Loon-
 
 [Argument]
