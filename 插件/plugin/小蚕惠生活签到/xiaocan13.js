@@ -112,7 +112,7 @@ function kemoParseRewardTotal(text){
   return{reward:reward,total:total};
 }
 
-// 小蚕微信小程序版（KEMO）：09:30抢大牌券 + 每日签到 + 元宝多次自动领取
+// 作者：KEMO
 // 捕获：打开小蚕小程序，进SVIP会员页点大牌券领取/点签到、进元宝乐园点可领元宝，分别弹窗✅已捕获。
 // 只读保存请求原样放行；登录状态只存手机本地。若接口带动态签名重放会报签名失效，需重新打开小程序捕获。
 (function(){
@@ -195,8 +195,8 @@ function kemoParseRewardTotal(text){
   if(typeof $request!=="undefined"&&$request&&$request.url){
     try{
       var url=$request.url||"",body=$request.body||"";
-      if(/^https:\/\/[a-z0-9.-]*xiaocantech\.com\//.test(url)&&!isExcluded(url)){
-        var cat=category(url,body);
+      if(/^https:\/\/[a-z0-9.-]*(xiaocantech\.com|xiaocanapp\.com|xiaocan\.com)\//.test(url)&&!isExcluded(url)){
+        var cat=category(url,body)||"other";
         if(cat){
           var caps=readJSON(CAP_KEY,{});
           var isNew=!caps[cat];
