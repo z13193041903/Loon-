@@ -1,5 +1,5 @@
 #!name = 小蚕惠生活签到
-#!desc = 微信小程序版。用法：装好后打开小蚕小程序，进SVIP会员页点大牌券领取、点签到，再进元宝乐园点一个可领元宝，分别看到✅已捕获即可。每天09:29提前准备、09:29:30开始连抢09:30大牌券到09:31左右（抢到即停，保底券须先领完）；每天自动签到；元宝08:35/09:35/12:30/14:30/18:30/21:30多次自动查领，暂无可领不报错。22:00汇总。捕获保持开静默续新，抓到后关弹窗别关捕获。小蚕域名已强制直连防风控。
+#!desc = 微信小程序版。用法：装好后打开小蚕小程序，进SVIP会员页点大牌券领取、点签到，再进元宝乐园点一个可领元宝，分别看到✅已捕获即可。每天09:29提前准备、09:29:30开始连抢09:30大牌券到09:31左右（抢到即停，保底券须先领完）；每天自动签到；元宝08:35/09:35/12:30/14:30/18:30/21:30多次自动查领，暂无可领不报错。09:30大牌券抢到立刻发邮件+弹窗通知你使用（邮箱设置自动复用签到汇总的）。22:00汇总。捕获保持开静默续新，抓到后关弹窗别关捕获。小蚕域名已强制直连防风控。
 #!author = KEMO
 #!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-full.svg?v=20261226c
 #!homepage = https://github.com/z13193041903/Loon-
@@ -11,17 +11,20 @@ retry = input,"3",type=number,tag=失败重试次数,desc=网络错误时重试0
 precheck = input,"30",type=number,tag=提前检查分钟,desc=立即检查看最近抓取
 expireNotify = switch,true,type=boolean,tag=过期立即提醒,desc=登录过期当天立刻提醒一次
 cron = input,"29 9 * * *",type=string,tag=抢券定时,desc=09:29启动提前准备连抢大牌券
+email = input,"",type=string,tag=收件邮箱（抢到大牌券通知）,desc=可不填：签到汇总里填过的话今晚22:00汇总跑一次会自动同步过来；没同步到再在这里填同样的QQ邮箱
+resendKey = input,"",type=string,tag=发信密钥（Resend）,desc=可不填：同上自动同步；只填自己手机里，不要发给别人
+mailFrom = input,"onboarding@resend.dev",type=string,tag=发件地址,desc=没绑域名就用这个
 
 [Script]
-http-request ^https:\/\/[a-z0-9.-]*xiaocantech\.com\/[^?]*?(?:sign|checkin|coupon|dapai|claim|receive|reward|yuanbao|ingot|welfare|benefit|task)[^?]*?(?:\?.*)?$ script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan11.js?v=20261227a, tag=小蚕小程序捕获, requires-body=true, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
-cron 35 8 * * * then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan11.js?v=20261227a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=120, tag="小蚕签到元宝"
-cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan11.js?v=20261227a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=300, tag="小蚕9点30抢大牌券"
-cron 35 9 * * * then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan11.js?v=20261227a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=120, tag="小蚕元宝检查"
-cron 30 12 * * * then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan11.js?v=20261227a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=120, tag="小蚕元宝检查"
-cron 30 14 * * * then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan11.js?v=20261227a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=120, tag="小蚕元宝检查"
-cron 30 18 * * * then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan11.js?v=20261227a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=120, tag="小蚕元宝检查"
-cron 30 21 * * * then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan11.js?v=20261227a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=120, tag="小蚕元宝检查"
-generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan11.js?v=20261227a, tag=小蚕-立即检查登录, timeout=30, argument=plugin=小蚕&mode=check&precheck={precheck}
+http-request ^https:\/\/[a-z0-9.-]*xiaocantech\.com\/[^?]*?(?:sign|checkin|coupon|dapai|claim|receive|reward|yuanbao|ingot|welfare|benefit|task)[^?]*?(?:\?.*)?$ script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan12.js?v=20261227b, tag=小蚕小程序捕获, requires-body=true, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
+cron 35 8 * * * then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan12.js?v=20261227b", {${popup}, ${retry}, ${precheck}, ${expireNotify}, ${email}, ${resendKey}, ${mailFrom}}) with timeout=120, tag="小蚕签到元宝"
+cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan12.js?v=20261227b", {${popup}, ${retry}, ${precheck}, ${expireNotify}, ${email}, ${resendKey}, ${mailFrom}}) with timeout=300, tag="小蚕9点30抢大牌券"
+cron 35 9 * * * then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan12.js?v=20261227b", {${popup}, ${retry}, ${precheck}, ${expireNotify}, ${email}, ${resendKey}, ${mailFrom}}) with timeout=120, tag="小蚕元宝检查"
+cron 30 12 * * * then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan12.js?v=20261227b", {${popup}, ${retry}, ${precheck}, ${expireNotify}, ${email}, ${resendKey}, ${mailFrom}}) with timeout=120, tag="小蚕元宝检查"
+cron 30 14 * * * then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan12.js?v=20261227b", {${popup}, ${retry}, ${precheck}, ${expireNotify}, ${email}, ${resendKey}, ${mailFrom}}) with timeout=120, tag="小蚕元宝检查"
+cron 30 18 * * * then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan12.js?v=20261227b", {${popup}, ${retry}, ${precheck}, ${expireNotify}, ${email}, ${resendKey}, ${mailFrom}}) with timeout=120, tag="小蚕元宝检查"
+cron 30 21 * * * then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan12.js?v=20261227b", {${popup}, ${retry}, ${precheck}, ${expireNotify}, ${email}, ${resendKey}, ${mailFrom}}) with timeout=120, tag="小蚕元宝检查"
+generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/小蚕惠生活签到/xiaocan12.js?v=20261227b, tag=小蚕-立即检查登录, timeout=30, argument=plugin=小蚕&mode=check&precheck={precheck}
 
 [Rule]
 DOMAIN-SUFFIX,xiaocantech.com,DIRECT
