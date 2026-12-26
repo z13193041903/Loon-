@@ -1,0 +1,243 @@
+// KEMO统一设置层（作者KEMO）：捕获开关在插件设置里控制；这里处理失败重试、过期立即提醒、抓取时间记录、立即检查
+(function(){
+  var s={retry:3,expireNotify:true,precheck:30,plugin:"小蚕",popup:true};
+  try{
+    if(typeof $argument==="object"&&$argument){var o=$argument;if(o.popup!==undefined)s.popup=o.popup!==false;if(o.retry!==undefined)s.retry=Math.max(0,Math.min(5,parseInt(o.retry,10)||0));if(o.precheck!==undefined)s.precheck=parseInt(o.precheck,10)||30;if(o.expireNotify!==undefined)s.expireNotify=o.expireNotify!==false;} var raw=(typeof $argument==="string")?$argument:"";
+    raw.split("&").forEach(function(p){var i=p.indexOf("=");if(i>0){var k=p.slice(0,i),v=decodeURIComponent(p.slice(i+1));if(k==="retry")s.retry=Math.max(0,Math.min(5,parseInt(v,10)||0));if(k==="expireNotify")s.expireNotify=!(v==="false"||v==="0");if(k==="precheck")s.precheck=Math.max(0,Math.min(180,parseInt(v,10)||0));if(k==="plugin")s.plugin=v;if(k==="mode")s.mode=v;if(k==="popup")s.popup=!(v==="false"||v==="0");}});
+  }catch(e){}
+  function today(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+  var _origPost=null;try{if(typeof $notification!=="undefined"&&$notification.post){_origPost=$notification.post.bind($notification);if(typeof $request!=="undefined"){try{globalThis.__kemoOrigPost=_origPost;}catch(e){} $notification.post=function(){return;};}}}catch(e){}
+  // 记录最近一次打开/抓取时间（自动续新证据）
+  try{
+    if(typeof $request!=="undefined"&&$request&&$request.url&&typeof $persistentStore!=="undefined"){
+      $persistentStore.write(String(Date.now()),"kemo_last_capture_"+s.plugin);
+      var _pk="kemo_capture_popup_"+s.plugin;var _last=parseInt($persistentStore.read(_pk)||"0",10)||0;
+      if(s.plugin!=="签到"&&Date.now()-_last>5000){$persistentStore.write(String(Date.now()),_pk);if(s.popup&&_origPost){try{_origPost(s.plugin+" ✅已捕获","","");}catch(e){}}}
+    }
+  }catch(e){}
+  // 立即检查：插件脚本里点运行按钮，只报告状态不签到
+  if(s.mode==="check"){
+    var last=0;try{last=parseInt($persistentStore.read("kemo_last_capture_"+s.plugin)||"0",10)||0;}catch(e){}
+    var age=last?Math.round((Date.now()-last)/3600000*10)/10:null;
+    var res="";try{var all=JSON.parse($persistentStore.read("kemo_signin_results_v1")||"{}");var r=(all[today()]||{})[s.plugin];if(r)res=r.ok?"今天已签到":("今天没成功："+(r.msg||"")); }catch(e){}
+    var health=!last?"❌ 还没捕获，打开一次App":(age>72?"⚠️ 久未续新，打开一次App":"✅ 正常");
+    var body=(last?("最近捕获："+age+"小时前"):"最近捕获：无")+"\n健康："+health+(res?"\n"+res:"");
+    try{$notification.post(s.plugin+" 登录检查","",body);}catch(e){}
+    // 阻止后面的签到逻辑重复运行
+    if(typeof $done!=="undefined")$done({});
+    throw new Error("kemo-check-done");
+  }
+  // 健康检查：签到前自动测最近捕获，久未续新当天提醒一次（不拦签到，签到本身也会测登录，过期另有立即提醒）
+  try{
+    if(typeof $request==="undefined"&&s.mode!=="check"&&s.expireNotify&&typeof $persistentStore!=="undefined"){
+      var _lastCap=parseInt($persistentStore.read("kemo_last_capture_"+s.plugin)||"0",10)||0;
+      if(!_lastCap||Date.now()-_lastCap>72*3600000){
+        var _hk="kemo_health_notified_"+s.plugin;
+        if($persistentStore.read(_hk)!==today()){$persistentStore.write(today(),_hk);$notification.post("⚠️ "+s.plugin+" 登录久未续新","","打开一次App即可续新");}
+      }
+    }
+  }catch(e){}
+  // 失败重试：只重试网络错误和5xx，不重试登录过期/已签到，避免重复领取
+  try{
+    if(typeof $httpClient!=="undefined"&&s.retry>0){
+      ["get","post"].forEach(function(m){
+        var orig=$httpClient[m];if(typeof orig!=="function"||orig.__kemoWrapped)return;
+        var wrapped=function(opts,cb){
+          var tries=0;
+          function attempt(){
+            orig.call($httpClient,opts,function(err,resp,data){
+              var status=resp&&resp.status?resp.status:0;
+              if((err||status>=500)&&tries<s.retry){tries++;setTimeout(attempt,2000);return;}
+              cb(err,resp,data);
+            });
+          }
+          attempt();
+        };
+        wrapped.__kemoWrapped=true;
+        try{$httpClient[m]=wrapped;}catch(e){}
+      });
+    }
+  }catch(e){}
+  // 过期立即提醒：结果写进汇总时若是过期，当天只提醒一次，不等22:00
+  try{
+    if(typeof $persistentStore!=="undefined"&&s.expireNotify){
+      var origWrite=$persistentStore.write;
+      if(typeof origWrite==="function"&&!origWrite.__kemoWrapped){
+        var wrappedWrite=function(v,k){
+          var ret=origWrite.call($persistentStore,v,k);
+          try{
+            if(k==="kemo_signin_results_v1"&&v){
+              var all=JSON.parse(v);var r=(all[today()]||{})[s.plugin];
+              if(r&&!r.ok&&r.expired){
+                var flagKey="kemo_expire_notified_"+s.plugin;
+                if($persistentStore.read(flagKey)!==today()){
+                  origWrite.call($persistentStore,today(),flagKey);
+                  $notification.post("⚠️ "+s.plugin+" 登录过期","","");
+                }
+              }
+            }
+          }catch(e){}
+          return ret;
+        };
+        wrappedWrite.__kemoWrapped=true;
+        try{$persistentStore.write=wrappedWrite;}catch(e){}
+      }
+    }
+  }catch(e){}
+})();
+
+
+// KEMO统一汇总结果（共享）
+function kemoSaveResult(name,ok,reward,total,msg){
+  try{
+    var key="kemo_signin_results_v1";var all={};try{all=JSON.parse($persistentStore.read(key)||"{}");}catch(e){}
+    var d=new Date();var ds=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+    if(!all[ds])all[ds]={};
+    var old=all[ds][name]||{};
+    all[ds][name]={ok:!!ok,reward:(reward!==null&&reward!==undefined&&reward!=="")?reward:(old.reward||""),total:(total!==null&&total!==undefined&&total!=="")?total:(old.total||""),msg:String(msg||old.msg||""),expired:/^(登录过期|未登录|请登录|登录失效|还没抓取)/.test(String(msg||""))};
+    var ks=Object.keys(all).sort();while(ks.length>7){delete all[ks.shift()];}
+    $persistentStore.write(JSON.stringify(all),key);
+  }catch(e){}
+}
+function kemoParseRewardTotal(text){
+  var s=String(text||"");var reward="",total="";
+  var m=s.match(/积分[：:]\s*[\d.]+\s*→\s*([\d.]+)(?:（\+?(-?[\d.]+)）)?/);
+  if(m){total=m[1]+"积分";if(m[2]&&Number(m[2])>0)reward="+"+m[2]+"积分";}
+  if(!reward){m=s.match(/\+\s*([\d.]+)\s*(积分|金币|福气|麦粒|提现券)/);if(m)reward="+"+m[1]+m[2];}
+  if(!total){m=s.match(/(?:余额|总积分|目前|当前)[：:\s]*([\d.]+)\s*(积分|金币|福气|麦粒|提现券)?/);if(m)total=m[1]+(m[2]||"");}
+  if(!total){m=s.match(/→\s*([\d.]+)/);if(m)total=m[1];}
+  if(!reward){m=s.match(/"(?:rewardPoints|rewardPoint|gainPoints|addPoints|signPoints|rewardCoins|rewardAmount|pointsReward)"\s*:\s*"?([\d.]+)/i);if(m&&Number(m[1])>0)reward="+"+m[1]+"积分";}
+  if(!total){m=s.match(/"(?:totalPoints|totalPoint|pointsTotal|pointBalance|pointsBalance|totalCoins|coinBalance|totalScore|scoreBalance|totalAccount)"\s*:\s*"?([\d.]+)/i);if(m)total=m[1];}
+  if(total&&!/[^\d.]$/.test(total)&&reward){var u=reward.match(/(积分|金币|福气|麦粒|提现券)$/);if(u)total+=u[1];}
+  return{reward:reward,total:total};
+}
+
+// 小蚕微信小程序版（KEMO）：09:30抢大牌券 + 每日签到 + 元宝多次自动领取
+// 捕获：打开小蚕小程序，进SVIP会员页点大牌券领取/点签到、进元宝乐园点可领元宝，分别弹窗✅已捕获。
+// 只读保存请求原样放行；登录状态只存手机本地。若接口带动态签名重放会报签名失效，需重新打开小程序捕获。
+(function(){
+  var CAP_KEY="kemo_xiaocan_cap_v2", DAY_KEY="kemo_xiaocan_day_v2";
+  var arg=(typeof $argument!=="undefined"&&$argument)?String($argument):"";
+  function today(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+  function readJSON(k,def){try{var v=$persistentStore.read(k);return v?JSON.parse(v):def;}catch(e){return def;}}
+  function writeJSON(k,v){try{$persistentStore.write(JSON.stringify(v),k);}catch(e){}}
+  function isExcluded(s){return /\/log(\?|\/|$)|favicon\.ico|\/(report|track|stat|collect)(\?|\/|$)/i.test(s||"");}
+  function category(url,body){
+    var u=String(url||"").toLowerCase(), b=String(body||"");
+    if(/yuanbao|ingot|goldbean|元宝/.test(u))return "yuanbao";
+    if(/dapai|coupon|bigbrand|大牌|畅享/.test(u))return "coupon";
+    if(/sign|checkin|check-in|签到/.test(u))return "sign";
+    if(/元宝/.test(b))return "yuanbao";
+    if(/大牌|畅享/.test(b))return "coupon";
+    if(/签到/.test(b))return "sign";
+    if(/claim|receive|reward|welfare|benefit|task/.test(u))return "other";
+    return "";
+  }
+  var LABEL={coupon:"大牌券",sign:"签到",yuanbao:"元宝",other:"福利"};
+  function serverInfo(body){var msg="",code="";try{var j=JSON.parse(body);function pick(o){if(!o||typeof o!=="object")return;if(!msg)msg=o.msg||o.message||o.errMsg||o.error_msg||o.retmsg||o.err_msg||o.desc||"";if(code===""&&o.code!==undefined)code=o.code;if(code===""&&o.errCode!==undefined)code=o.errCode;if(code===""&&o.retcode!==undefined)code=o.retcode;}pick(j);pick(j.data);pick(j.result);}catch(e){}return{msg:String(msg||"").replace(/\s+/g," ").slice(0,100),code:String(code)};}
+  function classify(status,body){
+    var info=serverInfo(body),msg=info.msg,code=info.code;
+    var text=msg+" "+String(body||"").slice(0,1200);
+    var detail=(msg||"服务端没给原因")+(code?"（code="+code+"）":"")+"（HTTP "+status+"）";
+    if(/未开始|还没开始|活动未|请在.*(9:30|09:30)|not.?start/i.test(text))return{kind:"notstart",ok:false,msg:"还没到时间："+detail};
+    if(/已签到|今日已签|已经签到|已领取|今日已领|已经领取|已领过|重复领取|重复签到|already/i.test(text))return{kind:"already",ok:true,msg:"今日已完成："+detail};
+    if(/已抢光|抢完了|已领完|名额已满|库存不足|活动结束|已结束|sold.?out/i.test(text))return{kind:"soldout",ok:false,msg:"没抢到/已结束："+detail};
+    if(/保底/.test(text)&&/未领|先领|领完/.test(text))return{kind:"needbase",ok:false,msg:"保底大牌券须先领完才能抢："+detail};
+    if(/签名|sign(ature)?\s*(invalid|error|fail)|timestamp|时间戳|nonce|请求参数.*(失效|过期|错误)|参数.*(失效|过期)|request.*expired/i.test(text))return{kind:"signature",ok:false,msg:"签名/一次性参数失效（不是登录问题，重新打开小程序捕获）："+detail};
+    if(status===401||/未登录|请先登录|请登录|登录过期|登录失效|session\s*(expired|invalid)|token\s*(expired|invalid)/i.test(text))return{kind:"login",ok:false,msg:"登录过期："+detail};
+    if(status===403)return{kind:"forbidden",ok:false,msg:"服务端拒绝（未确认是登录问题）："+detail};
+    if(/未完成|未达成|暂无可领|没有可领|不可领取|条件不足|not.?eligible/i.test(text))return{kind:"none",ok:false,msg:"暂无可领："+detail};
+    var codeOk=/^(0|200|success|ok|true)$/i.test(code),codeBad=code!==""&&!codeOk;
+    if(status>=200&&status<300&&!codeBad&&(codeOk||/成功|success/i.test(msg)))return{kind:"success",ok:true,msg:detail};
+    if(status>=200&&status<300&&!code&&!msg)return{kind:"unknown",ok:false,msg:"服务端没说清，不能算成功："+detail};
+    return{kind:"fail",ok:false,msg:"没成功："+detail};
+  }
+  function dayState(){var all=readJSON(DAY_KEY,{});if(!all[today()])all[today()]={};var ks=Object.keys(all).sort();while(ks.length>7)delete all[ks.shift()];return all;}
+  function saveDay(cat,ok,msg){var all=dayState();all[today()][cat]={ok:!!ok,msg:String(msg||""),time:new Date().toISOString()};writeJSON(DAY_KEY,all);syncSummary(all[today()]);}
+  function syncSummary(d){
+    var parts=[],allOk=true,any=false;
+    ["coupon","sign","yuanbao"].forEach(function(c){
+      var r=d[c];if(!r)return;any=true;
+      if(c==="yuanbao"&&/暂无可领/.test(r.msg||"")){parts.push("✅ 元宝:暂无可领");return;}
+      if(r.ok)parts.push("✅ "+LABEL[c]+":"+(c==="coupon"?"抢到了":c==="sign"?"已签到":"已领取"));
+      else{allOk=false;parts.push("❌ "+LABEL[c]+":"+(r.msg||"没成功").slice(0,40));}
+    });
+    if(any)kemoSaveResult("小蚕",allOk,parts.join("；"),"",allOk?"":parts.join("；"));
+  }
+  // ---- 捕获 ----
+  if(typeof $request!=="undefined"&&$request&&$request.url){
+    try{
+      var url=$request.url||"",body=$request.body||"";
+      if(/^https:\/\/[a-z0-9.-]*xiaocantech\.com\//.test(url)&&!isExcluded(url)){
+        var cat=category(url,body);
+        if(cat){
+          var caps=readJSON(CAP_KEY,{});
+          var isNew=!caps[cat];
+          caps[cat]={url:url,method:($request.method||"GET").toUpperCase(),headers:$request.headers||{},body:body,time:new Date().toISOString()};
+          writeJSON(CAP_KEY,caps);
+          console.log("[小蚕] 已捕获 "+cat);
+          try{var _p=(typeof globalThis!=="undefined"&&globalThis.__kemoOrigPost)||$notification.post;_p("小蚕"+LABEL[cat]+" ✅已捕获","","");}catch(e){}
+        }
+      }
+    }catch(e){console.log("[小蚕] 捕获错误 "+e);}
+    $done({});return;
+  }
+  // ---- 定时执行，按时间分工 ----
+  var now=new Date(),mins=now.getHours()*60+now.getMinutes();
+  var caps=readJSON(CAP_KEY,{});
+  var queue=[];
+  if(mins>=560&&mins<585){queue=["sign","coupon"];}        // 09:20-09:44 抢券场（9:29启动）
+  else if(mins<560){queue=["sign","yuanbao"];}              // 早上签到+元宝
+  else{queue=["yuanbao","sign"];}                           // 白天多次查元宝，签到补漏
+  var day=dayState()[today()];
+  queue=queue.filter(function(c){
+    if(day[c]&&day[c].ok)return false;
+    if(c==="yuanbao"&&day[c]&&/已领取/.test(day[c].msg||""))return false;
+    return true;
+  });
+  if(!queue.length){console.log("[小蚕] 本时段无待办");$done({});return;}
+  function replay(cat,cb){
+    var pick=caps[cat];
+    if(!pick){cb(false,"还没捕获，打开小蚕小程序进会员页点一次"+LABEL[cat]);return;}
+    var headers={},src=pick.headers||{};
+    Object.keys(src).forEach(function(k){if(/^(host|content-length|connection|accept-encoding)$/i.test(k))return;headers[k]=src[k];});
+    var opts={url:pick.url,headers:headers,body:pick.body||""};
+    var deadline=Date.now()+(cat==="coupon"?150000:30000);
+    var attempts=0;
+    function attempt(){
+      attempts++;
+      var done=function(err,resp,data){
+        if(err){if(Date.now()<deadline)setTimeout(attempt,1500);else cb(false,"网络错误 "+err);return;}
+        var r=classify(resp&&resp.status?resp.status:0,data||"");
+        if(r.ok){cb(true,r.msg);return;}
+        if(cat==="coupon"&&(r.kind==="notstart"||r.kind==="fail"||r.kind==="unknown")&&Date.now()<deadline){setTimeout(attempt,1200);return;}
+        if(cat!=="coupon"&&(r.kind==="fail")&&attempts<3){setTimeout(attempt,2000);return;}
+        cb(false,r.msg);
+      };
+      try{if((pick.method||"GET")==="POST")$httpClient.post(opts,done);else $httpClient.get(opts,done);}
+      catch(e){if(Date.now()<deadline)setTimeout(attempt,1500);else cb(false,"请求异常 "+e);}
+    }
+    if(cat==="coupon"){
+      var target=new Date(now.getFullYear(),now.getMonth(),now.getDate(),9,29,30,0);
+      var wait=target.getTime()-Date.now();
+      if(wait>0&&wait<=180000){console.log("[小蚕] 提前准备，"+wait+"ms后开始连抢");setTimeout(attempt,wait);return;}
+    }
+    attempt();
+  }
+  var idx=0,results=[];
+  function next(){
+    if(idx>=queue.length){
+      var line=results.join("；");
+      try{$notification.post("小蚕","",""+line);}catch(e){}
+      $done({});return;
+    }
+    var cat=queue[idx++];
+    replay(cat,function(ok,msg){
+      if(cat==="yuanbao"&&/暂无可领/.test(msg)){saveDay(cat,false,msg);results.push("元宝暂无可领");next();return;}
+      saveDay(cat,ok,msg);
+      results.push((ok?"✅":"❌")+LABEL[cat]+(ok?"":":"+msg.slice(0,40)));
+      next();
+    });
+  }
+  next();
+})();
