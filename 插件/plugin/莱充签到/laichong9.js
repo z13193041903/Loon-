@@ -1,4 +1,4 @@
-// KEMO统一设置层（作者KEMO）：捕获开关在插件设置里控制；这里处理失败重试、过期立即提醒、抓取时间记录、立即检查
+//     作者：KEMO
 (function(){
   var s={retry:3,expireNotify:true,precheck:30,plugin:"莱充",popup:true};
   try{

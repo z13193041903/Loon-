@@ -15,11 +15,11 @@ cron = input,"0 9 * * *",type=string,tag=定时参数,desc=符合CRON格式，�
 makeupCron = input,"0 14 * * *",type=string,tag=补签定时参数,desc=下午补签时间，符合CRON格式
 
 [Script]
-http-request ^https:\/\/offsiteact\.meituan\.com\/[^?]*?(?:sign|checkin|check-in|claim|reward|task|welfare|benefit|receive|exchange|point|integral|daily)[^?]*?(?:\?.*)?$ script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan14.js?v=20261227a, tag=美团返返获取登录状态, requires-body=true, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
-cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan14.js?v=20261227a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=120, tag="美团返返签到"
-cron ${makeupCron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan14.js?v=20261227a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with enable=${makeup}, timeout=120, tag="美团返返签到14点补签"
+http-request ^https:\/\/offsiteact\.meituan\.com\/[^?]*?(?:sign|checkin|check-in|claim|reward|task|welfare|benefit|receive|exchange|point|integral|daily)[^?]*?(?:\?.*)?$ script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan14.js?v=20261227kemo, tag=美团返返获取登录状态, requires-body=true, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
+cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan14.js?v=20261227kemo", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=120, tag="美团返返签到"
+cron ${makeupCron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan14.js?v=20261227kemo", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with enable=${makeup}, timeout=120, tag="美团返返签到14点补签"
 
-generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan14.js?v=20261227a, tag=美团返返-立即检查登录, timeout=30, argument=plugin=美团返返&mode=check&precheck={precheck}
+generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan14.js?v=20261227kemo, tag=美团返返-立即检查登录, timeout=30, argument=plugin=美团返返&mode=check&precheck={precheck}
 
 [Rule]
 DOMAIN,offsiteact.meituan.com,DIRECT

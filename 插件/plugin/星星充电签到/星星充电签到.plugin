@@ -15,13 +15,13 @@ cron = input,"50 8 * * *",type=string,tag=定时参数,desc=符合CRON格式，�
 makeupCron = input,"0 14 * * *",type=string,tag=补签定时参数,desc=下午补签时间，符合CRON格式
 
 [Script]
-http-request ^https:\/\/gateway\.(sccncdn\.com|starcharge\.com)\/apph5\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/星星充电签到/xingxing11.js?v=20261226a, tag=星星充电获取登录状态, requires-body=false, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
-cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/星星充电签到/xingxing11.js?v=20261226a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=120, tag="星星充电签到"
+http-request ^https:\/\/gateway\.(sccncdn\.com|starcharge\.com)\/apph5\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/星星充电签到/xingxing11.js?v=20261227kemo, tag=星星充电获取登录状态, requires-body=false, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
+cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/星星充电签到/xingxing11.js?v=20261227kemo", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=120, tag="星星充电签到"
 
-cron ${makeupCron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/星星充电签到/xingxing11.js?v=20261226a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with enable=${makeup}, timeout=180, tag="星星充电签到14点补签"
+cron ${makeupCron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/星星充电签到/xingxing11.js?v=20261227kemo", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with enable=${makeup}, timeout=180, tag="星星充电签到14点补签"
 
 
-generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/星星充电签到/xingxing11.js?v=20261226a, tag=星星充电-立即检查登录, timeout=30, argument=plugin=星星充电&mode=check&precheck={precheck}
+generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/星星充电签到/xingxing11.js?v=20261227kemo, tag=星星充电-立即检查登录, timeout=30, argument=plugin=星星充电&mode=check&precheck={precheck}
 
 [Mitm]
 hostname = gateway.starcharge.com, gateway.sccncdn.com

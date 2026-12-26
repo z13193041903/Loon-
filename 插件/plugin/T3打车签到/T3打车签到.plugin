@@ -15,13 +15,13 @@ cron = input,"18 9 * * *",type=string,tag=定时参数,desc=符合CRON格式，�
 makeupCron = input,"0 14 * * *",type=string,tag=补签定时参数,desc=下午补签时间，符合CRON格式
 
 [Script]
-http-request ^https:\/\/passenger\.t3go\.cn\/ script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/T3打车签到/t3v9.js?v=20261226a, tag=T3打车获取登录状态, requires-body=true, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
-http-response ^https:\/\/passenger\.t3go\.cn\/cua-user-api-c\/api\/passenger\/v1\/wpn\/checkLogin script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/T3打车签到/t3v9.js?v=20261226a, tag=T3打车刷新登录状态, requires-body=true, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
-cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/T3打车签到/t3v9.js?v=20261226a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=180, tag="T3打车签到"
+http-request ^https:\/\/passenger\.t3go\.cn\/ script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/T3打车签到/t3v9.js?v=20261227kemo, tag=T3打车获取登录状态, requires-body=true, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
+http-response ^https:\/\/passenger\.t3go\.cn\/cua-user-api-c\/api\/passenger\/v1\/wpn\/checkLogin script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/T3打车签到/t3v9.js?v=20261227kemo, tag=T3打车刷新登录状态, requires-body=true, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
+cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/T3打车签到/t3v9.js?v=20261227kemo", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=180, tag="T3打车签到"
 
-cron ${makeupCron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/T3打车签到/t3v9.js?v=20261226a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with enable=${makeup}, timeout=180, tag="T3打车签到14点补签"
+cron ${makeupCron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/T3打车签到/t3v9.js?v=20261227kemo", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with enable=${makeup}, timeout=180, tag="T3打车签到14点补签"
 
-generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/T3打车签到/t3v9.js?v=20261226a, tag=T3打车-立即检查登录, timeout=30, argument=plugin=T3打车&mode=check&precheck={precheck}
+generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/T3打车签到/t3v9.js?v=20261227kemo, tag=T3打车-立即检查登录, timeout=30, argument=plugin=T3打车&mode=check&precheck={precheck}
 
 [Mitm]
 hostname = passenger.t3go.cn

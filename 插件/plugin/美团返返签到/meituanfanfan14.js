@@ -1,5 +1,5 @@
 // v14 2026-12-27: 插件加美团域名DIRECT直连防代理风控，捕获正则收窄到签到类路径，捕获原样放行$done({})
-// KEMO统一设置层（作者KEMO）：捕获开关在插件设置里控制；这里处理失败重试、过期立即提醒、抓取时间记录、立即检查
+//     作者：KEMO
 (function(){
   var s={retry:3,expireNotify:true,precheck:30,plugin:"美团返返",popup:true};
   try{
