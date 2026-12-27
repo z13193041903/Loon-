@@ -17,8 +17,8 @@ struct HomeView: View {
             VStack(spacing: 16) {
                 header
                 TabView(selection: $page) {
-                    ForEach(Array(Currency.allCases.enumerated()), id: \.offset) { i, c in
-                        overview(c).tag(i).padding(.horizontal, 2)
+                    ForEach(0..<Currency.allCases.count, id: \.self) { i in
+                        overview(Currency.allCases[i]).tag(i).padding(.horizontal, 2)
                     }
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
@@ -54,7 +54,7 @@ struct HomeView: View {
             Text("API").font(.caption.bold()).foregroundColor(.subText)
                 .padding(.horizontal, 8).padding(.vertical, 4)
                 .background(.ultraThinMaterial, in: Capsule())
-            Text("Wallet").font(.title2.bold())
+            Text("KEMO").font(.title2.bold())
             Spacer()
             Image(systemName: "receipt").font(.title3).foregroundColor(.subText)
         }

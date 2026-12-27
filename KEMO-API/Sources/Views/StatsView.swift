@@ -62,7 +62,7 @@ struct StatsView: View {
 
     var receipt: some View {
         VStack(spacing: 9) {
-            Text("API WALLET").font(.caption).tracking(4).foregroundColor(.subText)
+            Text("KEMO API").font(.caption).tracking(4).foregroundColor(.subText)
             Text(month, format: .dateTime.year().month()).font(.caption).foregroundColor(.subText)
             Text("月度消耗小票").font(.title2.bold())
             Text("2026.12.01 - 2026.12.27").font(.caption).foregroundColor(.subText)
@@ -85,7 +85,7 @@ struct StatsView: View {
             }
             if monthRecords.isEmpty { Text("本月暂无记录").font(.caption).foregroundColor(.subText) }
             Text("仅来自本地保存的余额变化记录，供你参考").font(.caption2).foregroundColor(.subText)
-            Text("API Wallet").font(.caption.bold())
+            Text("KEMO").font(.caption.bold())
             HStack(spacing: 2) {
                 ForEach(0..<42, id: \.self) { i in
                     Rectangle().fill(.black).frame(width: i % 3 == 0 ? 3 : 1, height: 36)
@@ -136,7 +136,7 @@ struct StatsView: View {
                 Text("端点日消耗 · 最近7天").bold()
                 Text("今日 \(cur.symbol)0.00 · 日均 \(cur.symbol)\((monthTotal / 7).money2)")
                     .font(.caption).foregroundColor(.subText)
-                Chart(Array((0..<7).enumerated()), id: \.offset) { i, _ in
+                Chart(0..<7, id: \.self) { i in
                     BarMark(x: .value("日", i), y: .value("消耗", i == 5 ? monthTotal : monthTotal / 3))
                         .foregroundStyle(i == 6 ? Color.brand : Color.brand.opacity(0.35))
                         .cornerRadius(5)

@@ -29,7 +29,9 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("外观").bold()
                         HStack(spacing: 12) {
-                            ForEach([("system", "跟随系统"), ("light", "浅色"), ("dark", "深色")], id: \.0) { k, t in
+                            ForEach(0..<3, id: \.self) { idx in
+                                let k = ["system", "light", "dark"][idx]
+                                let t = ["跟随系统", "浅色", "深色"][idx]
                                 Button { withAnimation { ap = k } } label: {
                                     VStack(spacing: 7) {
                                         RoundedRectangle(cornerRadius: 14)
