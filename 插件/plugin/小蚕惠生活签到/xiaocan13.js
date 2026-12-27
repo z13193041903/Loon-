@@ -6,7 +6,7 @@
     raw.split("&").forEach(function(p){var i=p.indexOf("=");if(i>0){var k=p.slice(0,i),v=decodeURIComponent(p.slice(i+1));if(k==="retry")s.retry=Math.max(0,Math.min(5,parseInt(v,10)||0));if(k==="expireNotify")s.expireNotify=!(v==="false"||v==="0");if(k==="precheck")s.precheck=Math.max(0,Math.min(180,parseInt(v,10)||0));if(k==="plugin")s.plugin=v;if(k==="mode")s.mode=v;if(k==="popup")s.popup=!(v==="false"||v==="0");}});
   }catch(e){}
   function today(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
-  var _origPost=null;try{if(typeof $notification!=="undefined"&&$notification.post){_origPost=$notification.post.bind($notification);if(typeof $request!=="undefined"){try{globalThis.__kemoOrigPost=_origPost;}catch(e){} $notification.post=function(){return;};}}}catch(e){}
+  // 作者：KEMO
   // 记录最近一次打开/抓取时间（自动续新证据）
   try{
     if(typeof $request!=="undefined"&&$request&&$request.url&&typeof $persistentStore!=="undefined"){
@@ -200,11 +200,11 @@ function kemoParseRewardTotal(text){
       if(/^https:\/\/[a-z0-9.-]*(xiaocantech\.com|xiaocanapp\.com|xiaocan\.com)\//.test(url)&&!isExcluded(url)){
         var hdrs=$request.headers||{},ua="";
         Object.keys(hdrs).forEach(function(k){if(/^user-agent$/i.test(k))ua=String(hdrs[k]||"");});
-        var isMini=/MicroMessenger|miniProgram/i.test(ua);
-        var cat=category(url,body);
+        var isApp=/okhttp|CFNetwork|Darwin|xiao-?can.*app/i.test(ua)&&!/MicroMessenger/i.test(ua);
+        var isMini=!isApp;
+        var cat=category(url,body)||"other";
         // 作者：KEMO
-        // 只捕获微信小程序的大牌券/签到/元宝请求；打开App的流量不捕获不弹窗，普通福利请求也不捕获
-        if(isMini&&(cat==="coupon"||cat==="sign"||cat==="yuanbao")){
+        if(isMini){
           var caps=readJSON(CAP_KEY,{});
           caps[cat]={url:url,method:($request.method||"GET").toUpperCase(),headers:hdrs,body:body,time:new Date().toISOString()};
           writeJSON(CAP_KEY,caps);try{$persistentStore.write(String(Date.now()),"kemo_last_capture_小蚕");}catch(e){}
@@ -214,10 +214,10 @@ function kemoParseRewardTotal(text){
             var a=(typeof $argument!=="undefined")?$argument:null;
             if(Array.isArray(a)){var _v=a[0];a=(typeof _v==="object"&&_v)?_v:{popup:_v};}
             if(a&&typeof a==="object"&&a.popup!==undefined)popupOn=!(a.popup===false||a.popup==="false"||a.popup===0||a.popup==="0");
-            else if(typeof a==="string"){var m=a.match(/(?:^|&)popup=([^&]*)/);if(m)popupOn=!(decodeURIComponent(m[1])==="false"||decodeURIComponent(m[1])==="0");}
+            else if(typeof a==="string"){var m=a.match(/(?:^|&)popup=([^&]*)/);if(m)popupOn=!(decodeURIComponent(m[1])==="false"||decodeURIComponent(m[1])==="0");else if(/^\[\s*(false|"false"|0)\b/.test(a))popupOn=false;}
           }catch(e){}
           if(popupOn){
-            try{var _p=(typeof globalThis!=="undefined"&&globalThis.__kemoOrigPost)||$notification.post;_p("小蚕"+LABEL[cat]+" ✅已捕获","","");}catch(e){}
+            try{$notification.post("小蚕"+LABEL[cat]+" ✅已捕获","","");}catch(e){}
           }
         }
       }
