@@ -1,7 +1,7 @@
 /**********************************************************
  * 捷停车 · 自动签到领停车币 (Loon)
- * 作者: KEMO
- * 版本: v1.1 (2026-11-12, 基于 App 6.5.8 / 60508 的真实抓包)
+ * 作者：KEMO
+ * 版本: v1.2.0 (2026-12-27, 微信小程序停车币中心一键领取; 保留App登录兜底)
  *
  * v1.1 更新:
  * - 捕获开着时抓到新登录就弹窗,相同登录不重复弹;关掉捕获开关不抓不弹窗
@@ -165,15 +165,35 @@ function capture() {
   try{var _pk="kemo_capture_popup_捷停车";var _last=parseInt($persistentStore.read(_pk)||"0",10)||0;if(Date.now()-_last>5000){$persistentStore.write(String(Date.now()),_pk);if(_popup)$notification.post("捷停车 ✅已捕获","","");}}catch(e){}
   let acc = loadAcc();
   try {
-    const body = JSON.parse($request.body || "{}");
+    let body = {};
+    try { body = JSON.parse($request.body || "{}"); } catch (e) { body = {}; }
+    // 微信小程序登录接口的 token 在响应里: {obj:{token,userId,serviceId}}
+    try {
+      const rb = (typeof $response !== "undefined" && $response && $response.body) ? JSON.parse($response.body) : null;
+      const c = rb && (rb.obj || rb.data || rb.result || rb);
+      if (c && c.token) {
+        body.token = c.token;
+        if (c.userId) body.userId = c.userId;
+        body.openId = c.serviceId || c.openId || c.openid || body.openId;
+      }
+    } catch (e) {}
     const headers = $request.headers || {};
     const ucId = headers["uc_id"] || headers["Uc_id"] || headers["UC_ID"];
     if (ucId) acc.deviceId = ucId;
     if (headers["user-agent"] || headers["User-Agent"]) acc.ua = headers["user-agent"] || headers["User-Agent"];
     if (body.deviceId) acc.deviceId = body.deviceId;
     const _prevToken = acc.token || "";
+    const _openId = body.openId || body.serviceId || body.openid || "";
+    const _isWx = !!_openId || /WX_XCX|servicewechat|jslife\.com\.cn\/wxhttp/i.test(JSON.stringify(body) + " " + ($request.url || "") + " " + (headers["Referer"] || headers["referer"] || ""));
+    if (_isWx && body.token) {
+      acc.wxToken = body.token;
+      if (body.userId) acc.wxUserId = body.userId;
+      if (_openId) acc.wxOpenId = _openId;
+      acc.source = "wx";
+    }
     if (body.token) acc.token = body.token;
     if (body.userId) acc.userId = body.userId;
+    if (_openId) acc.openId = _openId;
     if (body.applictionVersion) acc.appVer = body.applictionVersion;
     if (!acc.userId && acc.token) acc.userId = userIdFromToken(acc.token);
     const firstTime = !acc.welcomed;
@@ -230,6 +250,7 @@ async function runDaily() {
   const args = getArgs();
   const state = loadState();
   let acc = loadAcc();
+  if (acc.wxToken && (acc.wxOpenId || acc.openId)) return runDailyWx(args, state, acc);
 
   function alertOffline(msg) {
     acc.needRecapture = true; saveAcc(acc);
@@ -240,8 +261,8 @@ async function runDaily() {
   }
 
   if (!acc.token) {
-    notify("还没抓到登录信息 ⚠️", "请先打开捷停车 App，进一次停车币页面，插件会自动保存。");
-    recordSummaryJtc(false, "还没捕获登录，打开一次App", true);
+    notify("还没抓到登录信息 ⚠️", "请先微信打开捷停车小程序，进停车币中心点一次一键领取，插件会自动保存。");
+    recordSummaryJtc(false, "还没捕获登录，打开一次小程序", true);
     return $done();
   }
   if (!acc.userId) acc.userId = userIdFromToken(acc.token);
@@ -391,6 +412,122 @@ async function runDaily() {
 }
 
 
+// ---------- 微信小程序版:停车币中心一键领取 ----------
+function wxHeaders(acc) {
+  return {
+    "content-type": "application/json;charset=UTF-8",
+    "accept": "*/*",
+    "accept-language": "zh-CN,zh;q=0.9",
+    "applicationVersion": "1.5.3",
+    "token": acc.token,
+    "UC_ID": acc.openId || "",
+    "uc_id": acc.openId || "",
+    "Referer": "https://servicewechat.com/wx24b70f0ad2a9a89a/347/page-frame.html",
+    "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 26_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.80 NetType/WIFI Language/zh_CN"
+  };
+}
+function wxPost(acc, path, extra) {
+  const body = Object.assign({ userId: acc.userId, openId: acc.openId, token: acc.token }, extra || {});
+  return post(MBR + path, wxHeaders(acc), body);
+}
+function wxPts(r) {
+  if (!r || !r.success) return 0;
+  if (typeof r.data === "number") return r.data;
+  if (r.data && typeof r.data === "object") return parseInt(r.data.integralValue || 0, 10) || 0;
+  return 0;
+}
+async function runDailyWx(args, state, accAll) {
+  const acc = { token: accAll.wxToken, userId: accAll.wxUserId || accAll.userId, openId: accAll.wxOpenId || accAll.openId };
+  const lines = [];
+  let totalGain = 0, progressDone = 0, progressTotal = 1, signed = false, lastErr = "";
+  let show = null;
+  try { show = await wxPost(acc, "/member-core-gateway/integral/v2/show/query", { h5Source: "WX_XCX_JTC", reqVersion: "V2.0" }); } catch (e) { lastErr = String(e); }
+  if (!show || !show.success || !show.data || !show.data.infoArea) {
+    const msg = (show && (show.message || show.msg)) || lastErr || "小程序登录失效";
+    notify("小程序登录失效 ⚠️", "打开微信捷停车小程序，进停车币中心点一次一键领取即可恢复。\n原因：" + msg);
+    recordSummaryJtc(false, "小程序登录失效，打开一次小程序", true);
+    return $done();
+  }
+  const signStatus = show.data.signArea && show.data.signArea.signStatus;
+  if (signStatus === true || signStatus === 1 || signStatus === "1" || signStatus === "true") {
+    signed = true; lines.push("✅ 今日已签到（小程序）");
+  } else {
+    for (let attempt = 1; attempt <= args.retry && !signed; attempt++) {
+      try {
+        const rc = await wxPost(acc, "/member-core-gateway/integral/v2/task/receive",
+          { taskNo: "T00", reqSource: "WX_XCX_JTC", platformType: "WX_XCX_JTC", osType: "IOS" });
+        if (rc && rc.success) { signed = true; const g = wxPts(rc); totalGain += g; lines.push("✅ 签到成功" + (g ? " +" + g + "币" : "") + "（小程序）"); }
+        else if (/已领取|已签到|今日已|重复/.test((rc && (rc.message || rc.msg)) || "")) { signed = true; lines.push("✅ 今日已签到（小程序）"); }
+        else lastErr = (rc && (rc.message || rc.msg)) || "签到领取失败";
+      } catch (e) { lastErr = String(e); }
+      if (!signed && attempt < args.retry) await sleep(3000);
+    }
+    if (!signed) lines.push("❌ 签到失败（已重试 " + args.retry + " 次）：" + lastErr);
+  }
+  if (signed) progressDone += 1;
+  // 报名/一键类奖励:有可领才领
+  try {
+    const chk = await wxPost(acc, "/member-core-gateway/integral/v2/task-register/check-receive", { platformType: "WX_XCX_JTC" });
+    const d = chk && chk.success && chk.data;
+    if (d && d.checkTag && d.taskNo) {
+      const rc = await wxPost(acc, "/member-core-gateway/integral/v2/task-register/receive",
+        { taskNo: d.taskNo, reqSource: "WX_XCX_JTC", platformType: "WX_XCX_JTC", osType: "IOS" });
+      if (rc && rc.success) { const g = parseInt(d.integralValue || 0, 10) || wxPts(rc); totalGain += g; lines.push("✅ 一键领取奖励 +" + g + "币"); }
+    }
+  } catch (e) { log("一键奖励检查出错: " + e); }
+  // 任务列表:所有可领的一并领取(=停车币中心一键领取),浏览任务按开关做
+  let tasks = [];
+  try {
+    const tq = await wxPost(acc, "/member-core-gateway/integral/v2/task/query-new", { platformType: "WX_XCX_JTC", osType: "IOS", reqVersion: "V2.0" });
+    if (tq && tq.success && Array.isArray(tq.data)) tasks = tq.data;
+  } catch (e) { log("小程序任务查询出错: " + e); }
+  const doneStatus = ["DONE", "FINISH", "FINISHED", "RECEIVED", "COMPLETED", "DOWN"];
+  for (const t of tasks) {
+    if (!t || t.taskNo === "T00") continue;
+    const name = t.showTitle || t.taskNo;
+    const isBrowse = t.operateType === "SKIP_BROWSE";
+    const isVideo = t.operateType === "WATCH_VIDEO";
+    if (!isBrowse && !isVideo && t.taskStatus !== "RECEIVE") continue;
+    progressTotal += 1;
+    if (doneStatus.indexOf(t.taskStatus) > -1) { progressDone += 1; continue; }
+    try {
+      if (t.taskStatus === "RECEIVE") {
+        const rc = await wxPost(acc, "/member-core-gateway/integral/v2/task/receive",
+          { taskNo: t.taskNo, reqSource: "WX_XCX_JTC", platformType: "WX_XCX_JTC", osType: "IOS" });
+        if (rc && rc.success) { const g = wxPts(rc); totalGain += g; progressDone += 1; lines.push("✅ 一键领取「" + name + "」 +" + g + "币"); }
+        else lines.push("⚠️ 「" + name + "」领取失败：" + ((rc && (rc.message || rc.msg)) || ""));
+      } else if (isBrowse && args.browse) {
+        await sleep(Math.min((t.browseSeconds || 5) + 3, 30) * 1000);
+        const cp = await wxPost(acc, "/member-core-gateway/integral/v2/task/complete",
+          { taskNo: t.taskNo, reqSource: "WX_XCX_JTC", receiveTag: false, platformType: "WX_XCX_JTC", osType: "IOS" });
+        if (cp && cp.success) {
+          const rc = await wxPost(acc, "/member-core-gateway/integral/v2/task/receive",
+            { taskNo: t.taskNo, reqSource: "WX_XCX_JTC", platformType: "WX_XCX_JTC", osType: "IOS" });
+          if (rc && rc.success) { const g = wxPts(rc); totalGain += g; progressDone += 1; lines.push("✅ 「" + name + "」 +" + g + "币"); }
+          else lines.push("⚠️ 「" + name + "」已完成，领取失败：" + ((rc && (rc.message || rc.msg)) || ""));
+        } else lines.push("⚠️ 「" + name + "」完成失败：" + ((cp && (cp.message || cp.msg)) || ""));
+      } else if (isVideo) {
+        lines.push("🎬 「看视频」 +" + (t.integralValue || 60) + "币（需看广告，未做）");
+      }
+    } catch (e) { lines.push("⚠️ 「" + name + "」出错：" + e); }
+  }
+  try {
+    const after = await wxPost(acc, "/member-core-gateway/integral/v2/show/query", { h5Source: "WX_XCX_JTC", reqVersion: "V2.0" });
+    const bal = after && after.success && after.data && after.data.infoArea && after.data.infoArea.userIntegral;
+    if (typeof bal !== "undefined") lines.push("💰 今日共 +" + totalGain + "币｜余额 " + bal + "币");
+  } catch (e) {}
+  lines.push("📊 今日任务进度 " + progressDone + "/" + progressTotal);
+  log(lines.join("\n"));
+  if (!signed) {
+    if (!state.failNotified || args.manual) { notify("签到未成功 ❌", lines.join("\n") + "\n今天后面的检查还会自动重试。"); state.failNotified = true; saveState(state); }
+  } else if (args.manual || !state.successNotified) {
+    if (args.notify || args.manual) notify("今日完成 ✅", lines.join("\n"));
+    state.successNotified = true; saveState(state);
+  }
+  recordSummaryJtc(!!signed, signed ? ("小程序已签到" + (totalGain ? " +" + totalGain : "")) : "签到未成功，后面检查还会重试", false);
+  $done();
+}
+
 function recordSummaryJtc(ok, reward, expired) {
   try {
     var _d = new Date();
@@ -409,7 +546,7 @@ if (typeof $request !== "undefined") {
 } else if (typeof $argument !== "undefined" && String($argument).indexOf("mode=check") > -1) {
   var _lc = 0; try { _lc = parseInt($persistentStore.read("kemo_last_capture_捷停车") || "0", 10) || 0; } catch (e) {}
   var _age = _lc ? Math.round((Date.now() - _lc) / 360000) / 10 : null;
-  var _health = !_lc ? "❌ 还没捕获，打开一次App" : (_age > 72 ? "⚠️ 久未续新，打开一次App" : "✅ 正常");
+  var _health = !_lc ? "❌ 还没捕获，打开一次小程序" : (_age > 72 ? "⚠️ 久未续新，打开一次小程序" : "✅ 正常");
   $notification.post("捷停车 登录检查", "", (_lc ? "最近捕获：" + _age + "小时前" : "最近捕获：无") + "\n健康：" + _health);
   $done({});
 } else {
