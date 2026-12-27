@@ -1,0 +1,61 @@
+name: KEMO API iOS Build (Unsigned IPA)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "KEMO-API/**"
+      - ".github/workflows/kemo-api-ios.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: kemo-api-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build unsigned IPA
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: KEMO-API
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Build unsigned .app
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild -project "KEMOAPI.xcodeproj" -scheme "KEMOAPI" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build clean build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
+          if [ -z "$APP_PATH" ]; then echo "::error::No .app produced"; exit 1; fi
+          rm -rf Payload dist
+          mkdir -p Payload dist
+          cp -R "$APP_PATH" Payload/
+          zip -qq -r "dist/KEMOAPI.ipa" Payload
+          ls -lh dist/KEMOAPI.ipa
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KEMOAPI-ipa
+          path: KEMO-API/dist/*.ipa
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publish latest IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view kemo-api-latest >/dev/null 2>&1 || gh release create kemo-api-latest --title "KEMO API latest" --notes "Unsigned IPA, sign with your own certificate."
+          gh release upload kemo-api-latest dist/KEMOAPI.ipa --clobber
