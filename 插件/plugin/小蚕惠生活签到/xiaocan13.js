@@ -2,7 +2,7 @@
 (function(){
   var s={retry:3,expireNotify:true,precheck:30,plugin:"小蚕",popup:true};
   try{
-    if(typeof $argument==="object"&&$argument){var o=$argument;if(o.popup!==undefined)s.popup=!(o.popup===false||o.popup==="false"||o.popup===0||o.popup==="0");if(o.retry!==undefined)s.retry=Math.max(0,Math.min(5,parseInt(o.retry,10)||0));if(o.precheck!==undefined)s.precheck=parseInt(o.precheck,10)||30;if(o.expireNotify!==undefined)s.expireNotify=!(o.expireNotify===false||o.expireNotify==="false"||o.expireNotify===0||o.expireNotify==="0");} var raw=(typeof $argument==="string")?$argument:"";
+    if(typeof $argument==="object"&&$argument){var o=Array.isArray($argument)?(typeof $argument[0]==="object"&&$argument[0]?$argument[0]:{popup:$argument[0],retry:$argument[1],precheck:$argument[2],expireNotify:$argument[3]}):$argument;if(o.popup!==undefined)s.popup=!(o.popup===false||o.popup==="false"||o.popup===0||o.popup==="0");if(o.retry!==undefined)s.retry=Math.max(0,Math.min(5,parseInt(o.retry,10)||0));if(o.precheck!==undefined)s.precheck=parseInt(o.precheck,10)||30;if(o.expireNotify!==undefined)s.expireNotify=!(o.expireNotify===false||o.expireNotify==="false"||o.expireNotify===0||o.expireNotify==="0");} var raw=(typeof $argument==="string")?$argument:"";
     raw.split("&").forEach(function(p){var i=p.indexOf("=");if(i>0){var k=p.slice(0,i),v=decodeURIComponent(p.slice(i+1));if(k==="retry")s.retry=Math.max(0,Math.min(5,parseInt(v,10)||0));if(k==="expireNotify")s.expireNotify=!(v==="false"||v==="0");if(k==="precheck")s.precheck=Math.max(0,Math.min(180,parseInt(v,10)||0));if(k==="plugin")s.plugin=v;if(k==="mode")s.mode=v;if(k==="popup")s.popup=!(v==="false"||v==="0");}});
   }catch(e){}
   function today(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
@@ -10,7 +10,7 @@
   // 记录最近一次打开/抓取时间（自动续新证据）
   try{
     if(typeof $request!=="undefined"&&$request&&$request.url&&typeof $persistentStore!=="undefined"){
-      $persistentStore.write(String(Date.now()),"kemo_last_capture_"+s.plugin);
+      /* last_capture only on mini capture below */
       // 作者：KEMO
       // 捕获不在这里弹窗；只由下面主逻辑弹窗，开关开着每次捕获都弹，关着绝不弹
     }
@@ -20,12 +20,13 @@
     var last=0;try{last=parseInt($persistentStore.read("kemo_last_capture_"+s.plugin)||"0",10)||0;}catch(e){}
     var age=last?Math.round((Date.now()-last)/3600000*10)/10:null;
     var res="";try{var all=JSON.parse($persistentStore.read("kemo_signin_results_v1")||"{}");var r=(all[today()]||{})[s.plugin];if(r)res=r.ok?"今天已签到":("今天没成功："+(r.msg||"")); }catch(e){}
-    var health=!last?"❌ 还没捕获，打开一次App":(age>72?"⚠️ 久未续新，打开一次App":"✅ 正常");
+    var health=!last?"❌ 还没捕获，打开一次小程序":(age>72?"⚠️ 久未续新，打开一次小程序":"✅ 正常");
     var body=(last?("最近捕获："+age+"小时前"):"最近捕获：无")+"\n健康："+health+(res?"\n"+res:"");
     try{$notification.post(s.plugin+" 登录检查","",body);}catch(e){}
     // 阻止后面的签到逻辑重复运行
+    try{globalThis.__kemoCheckDone=true;}catch(e){}
     if(typeof $done!=="undefined")$done({});
-    throw new Error("kemo-check-done");
+    return;
   }
   // 健康检查：签到前自动测最近捕获，久未续新当天提醒一次（不拦签到，签到本身也会测登录，过期另有立即提醒）
   try{
@@ -33,7 +34,7 @@
       var _lastCap=parseInt($persistentStore.read("kemo_last_capture_"+s.plugin)||"0",10)||0;
       if(!_lastCap||Date.now()-_lastCap>72*3600000){
         var _hk="kemo_health_notified_"+s.plugin;
-        if($persistentStore.read(_hk)!==today()){$persistentStore.write(today(),_hk);$notification.post("⚠️ "+s.plugin+" 登录久未续新","","打开一次App即可续新");}
+        if($persistentStore.read(_hk)!==today()){$persistentStore.write(today(),_hk);$notification.post("⚠️ "+s.plugin+" 登录久未续新","","打开一次小程序即可续新");}
       }
     }
   }catch(e){}
@@ -47,7 +48,7 @@
           function attempt(){
             orig.call($httpClient,opts,function(err,resp,data){
               var status=resp&&resp.status?resp.status:0;
-              if((err||status>=500)&&tries<s.retry){tries++;setTimeout(attempt,2000);return;}
+              if((err||status>=500)&&tries<s.retry&&!/api\.resend\.com/.test(String((opts&&opts.url)||""))){tries++;setTimeout(attempt,2000);return;}
               cb(err,resp,data);
             });
           }
@@ -94,7 +95,7 @@ function kemoSaveResult(name,ok,reward,total,msg){
     var d=new Date();var ds=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
     if(!all[ds])all[ds]={};
     var old=all[ds][name]||{};
-    all[ds][name]={ok:!!ok,reward:(reward!==null&&reward!==undefined&&reward!=="")?reward:(old.reward||""),total:(total!==null&&total!==undefined&&total!=="")?total:(old.total||""),msg:String(msg||old.msg||""),expired:/^(登录过期|未登录|请登录|登录失效|还没抓取)/.test(String(msg||""))};
+    all[ds][name]={ok:!!ok,reward:(reward!==null&&reward!==undefined&&reward!=="")?reward:(old.reward||""),total:(total!==null&&total!==undefined&&total!=="")?total:(old.total||""),msg:String(msg||old.msg||""),expired:!ok&&/(登录过期|未登录|请登录|登录失效|还没抓取|还没捕获)/.test(String(msg||""))};
     var ks=Object.keys(all).sort();while(ks.length>7){delete all[ks.shift()];}
     $persistentStore.write(JSON.stringify(all),key);
   }catch(e){}
@@ -116,6 +117,7 @@ function kemoParseRewardTotal(text){
 // 捕获：打开小蚕小程序，进SVIP会员页点大牌券领取/点签到、进元宝乐园点可领元宝，分别弹窗✅已捕获。
 // 只读保存请求原样放行；登录状态只存手机本地。若接口带动态签名重放会报签名失效，需重新打开小程序捕获。
 (function(){
+  try{if(globalThis.__kemoCheckDone)return;}catch(e){}
   var CAP_KEY="kemo_xiaocan_cap_v2", DAY_KEY="kemo_xiaocan_day_v2";
   var mailArg={};try{if(typeof $argument==="object"&&$argument){["email","resendKey","mailFrom"].forEach(function(k){if($argument[k])mailArg[k]=String($argument[k]).trim();});}else{String(typeof $argument!=="undefined"?$argument:"").split("&").forEach(function(kv){var i=kv.indexOf("=");if(i>0){var k=kv.slice(0,i);if(k==="email"||k==="resendKey"||k==="mailFrom"){try{mailArg[k]=decodeURIComponent(kv.slice(i+1)).trim();}catch(e){mailArg[k]=kv.slice(i+1).trim();}}}});}}catch(e){}
   function today(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
@@ -205,12 +207,12 @@ function kemoParseRewardTotal(text){
         if(isMini&&(cat==="coupon"||cat==="sign"||cat==="yuanbao")){
           var caps=readJSON(CAP_KEY,{});
           caps[cat]={url:url,method:($request.method||"GET").toUpperCase(),headers:hdrs,body:body,time:new Date().toISOString()};
-          writeJSON(CAP_KEY,caps);
+          writeJSON(CAP_KEY,caps);try{$persistentStore.write(String(Date.now()),"kemo_last_capture_小蚕");}catch(e){}
           console.log("[小蚕] 已捕获 "+cat);
           var popupOn=true;
           try{
             var a=(typeof $argument!=="undefined")?$argument:null;
-            if(Array.isArray(a))a=a[0]||{};
+            if(Array.isArray(a)){var _v=a[0];a=(typeof _v==="object"&&_v)?_v:{popup:_v};}
             if(a&&typeof a==="object"&&a.popup!==undefined)popupOn=!(a.popup===false||a.popup==="false"||a.popup===0||a.popup==="0");
             else if(typeof a==="string"){var m=a.match(/(?:^|&)popup=([^&]*)/);if(m)popupOn=!(decodeURIComponent(m[1])==="false"||decodeURIComponent(m[1])==="0");}
           }catch(e){}
