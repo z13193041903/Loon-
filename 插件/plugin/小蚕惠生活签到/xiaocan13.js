@@ -12,7 +12,7 @@
     if(typeof $request!=="undefined"&&$request&&$request.url&&typeof $persistentStore!=="undefined"){
       $persistentStore.write(String(Date.now()),"kemo_last_capture_"+s.plugin);
       // 作者：KEMO
-      // 捕获静默续新不在这里弹窗，避免刷屏；只由下面主逻辑每类每天最多弹一次且尊重弹窗开关
+      // 捕获不在这里弹窗；只由下面主逻辑弹窗，开关开着每次捕获都弹，关着绝不弹
     }
   }catch(e){}
   // 立即检查：插件脚本里点运行按钮，只报告状态不签到
@@ -215,12 +215,7 @@ function kemoParseRewardTotal(text){
             else if(typeof a==="string"){var m=a.match(/(?:^|&)popup=([^&]*)/);if(m)popupOn=!(decodeURIComponent(m[1])==="false"||decodeURIComponent(m[1])==="0");}
           }catch(e){}
           if(popupOn){
-            var pk="kemo_xiaocan_popup_"+cat,lastDay="";
-            try{lastDay=$persistentStore.read(pk)||"";}catch(e){}
-            if(lastDay!==today()){
-              try{$persistentStore.write(today(),pk);}catch(e){}
-              try{var _p=(typeof globalThis!=="undefined"&&globalThis.__kemoOrigPost)||$notification.post;_p("小蚕"+LABEL[cat]+" ✅已捕获","","");}catch(e){}
-            }
+            try{var _p=(typeof globalThis!=="undefined"&&globalThis.__kemoOrigPost)||$notification.post;_p("小蚕"+LABEL[cat]+" ✅已捕获","","");}catch(e){}
           }
         }
       }
