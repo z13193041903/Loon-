@@ -2,7 +2,7 @@
 (function(){
   var s={retry:3,expireNotify:true,precheck:30,plugin:"小蚕",popup:true};
   try{
-    if(typeof $argument==="object"&&$argument){var o=$argument;if(o.popup!==undefined)s.popup=o.popup!==false;if(o.retry!==undefined)s.retry=Math.max(0,Math.min(5,parseInt(o.retry,10)||0));if(o.precheck!==undefined)s.precheck=parseInt(o.precheck,10)||30;if(o.expireNotify!==undefined)s.expireNotify=o.expireNotify!==false;} var raw=(typeof $argument==="string")?$argument:"";
+    if(typeof $argument==="object"&&$argument){var o=$argument;if(o.popup!==undefined)s.popup=!(o.popup===false||o.popup==="false"||o.popup===0||o.popup==="0");if(o.retry!==undefined)s.retry=Math.max(0,Math.min(5,parseInt(o.retry,10)||0));if(o.precheck!==undefined)s.precheck=parseInt(o.precheck,10)||30;if(o.expireNotify!==undefined)s.expireNotify=!(o.expireNotify===false||o.expireNotify==="false"||o.expireNotify===0||o.expireNotify==="0");} var raw=(typeof $argument==="string")?$argument:"";
     raw.split("&").forEach(function(p){var i=p.indexOf("=");if(i>0){var k=p.slice(0,i),v=decodeURIComponent(p.slice(i+1));if(k==="retry")s.retry=Math.max(0,Math.min(5,parseInt(v,10)||0));if(k==="expireNotify")s.expireNotify=!(v==="false"||v==="0");if(k==="precheck")s.precheck=Math.max(0,Math.min(180,parseInt(v,10)||0));if(k==="plugin")s.plugin=v;if(k==="mode")s.mode=v;if(k==="popup")s.popup=!(v==="false"||v==="0");}});
   }catch(e){}
   function today(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
@@ -11,8 +11,8 @@
   try{
     if(typeof $request!=="undefined"&&$request&&$request.url&&typeof $persistentStore!=="undefined"){
       $persistentStore.write(String(Date.now()),"kemo_last_capture_"+s.plugin);
-      var _pk="kemo_capture_popup_"+s.plugin;var _last=parseInt($persistentStore.read(_pk)||"0",10)||0;
-      if(s.plugin!=="签到"&&Date.now()-_last>5000){$persistentStore.write(String(Date.now()),_pk);if(s.popup&&_origPost){try{_origPost(s.plugin+" ✅已捕获","","");}catch(e){}}}
+      // 作者：KEMO
+      // 捕获静默续新不在这里弹窗，避免刷屏；只由下面主逻辑每类每天最多弹一次且尊重弹窗开关
     }
   }catch(e){}
   // 立即检查：插件脚本里点运行按钮，只报告状态不签到
@@ -196,14 +196,32 @@ function kemoParseRewardTotal(text){
     try{
       var url=$request.url||"",body=$request.body||"";
       if(/^https:\/\/[a-z0-9.-]*(xiaocantech\.com|xiaocanapp\.com|xiaocan\.com)\//.test(url)&&!isExcluded(url)){
-        var cat=category(url,body)||"other";
-        if(cat){
+        var hdrs=$request.headers||{},ua="";
+        Object.keys(hdrs).forEach(function(k){if(/^user-agent$/i.test(k))ua=String(hdrs[k]||"");});
+        var isMini=/MicroMessenger|miniProgram/i.test(ua);
+        var cat=category(url,body);
+        // 作者：KEMO
+        // 只捕获微信小程序的大牌券/签到/元宝请求；打开App的流量不捕获不弹窗，普通福利请求也不捕获
+        if(isMini&&(cat==="coupon"||cat==="sign"||cat==="yuanbao")){
           var caps=readJSON(CAP_KEY,{});
-          var isNew=!caps[cat];
-          caps[cat]={url:url,method:($request.method||"GET").toUpperCase(),headers:$request.headers||{},body:body,time:new Date().toISOString()};
+          caps[cat]={url:url,method:($request.method||"GET").toUpperCase(),headers:hdrs,body:body,time:new Date().toISOString()};
           writeJSON(CAP_KEY,caps);
           console.log("[小蚕] 已捕获 "+cat);
-          try{var _p=(typeof globalThis!=="undefined"&&globalThis.__kemoOrigPost)||$notification.post;_p("小蚕"+LABEL[cat]+" ✅已捕获","","");}catch(e){}
+          var popupOn=true;
+          try{
+            var a=(typeof $argument!=="undefined")?$argument:null;
+            if(Array.isArray(a))a=a[0]||{};
+            if(a&&typeof a==="object"&&a.popup!==undefined)popupOn=!(a.popup===false||a.popup==="false"||a.popup===0||a.popup==="0");
+            else if(typeof a==="string"){var m=a.match(/(?:^|&)popup=([^&]*)/);if(m)popupOn=!(decodeURIComponent(m[1])==="false"||decodeURIComponent(m[1])==="0");}
+          }catch(e){}
+          if(popupOn){
+            var pk="kemo_xiaocan_popup_"+cat,lastDay="";
+            try{lastDay=$persistentStore.read(pk)||"";}catch(e){}
+            if(lastDay!==today()){
+              try{$persistentStore.write(today(),pk);}catch(e){}
+              try{var _p=(typeof globalThis!=="undefined"&&globalThis.__kemoOrigPost)||$notification.post;_p("小蚕"+LABEL[cat]+" ✅已捕获","","");}catch(e){}
+            }
+          }
         }
       }
     }catch(e){console.log("[小蚕] 捕获错误 "+e);}
