@@ -1,4 +1,4 @@
-// v14 2026-12-27: 插件加美团域名DIRECT直连防代理风控，捕获正则收窄到签到类路径，捕获原样放行$done({})
+// v15 2026-12-28: 捕获放宽到offsiteact全部接口(日志除外)，POST优先存，弹窗用原通知，记录最近接口路径方便查
 //     作者：KEMO
 (function(){
   var s={retry:3,expireNotify:true,precheck:30,plugin:"美团返返",popup:true};
@@ -182,9 +182,11 @@ function kemoParseRewardTotal(text){
   if(typeof $request!=="undefined"&&$request&&$request.url){
     try{
       var url=$request.url||"";var path=url.split("?")[0];
-      if(url.indexOf("https://offsiteact.meituan.com/")===0&&!isExcluded(path)&&!isSignLike(path)){
-        if(silentRefresh(url,$request.headers||{}))$notification.post("美团返返登录已续新","","捕获开着，抓到新登录已保存；关掉捕获开关就不再弹窗。");
-      }else if(url.indexOf("https://offsiteact.meituan.com/")===0&&isSignLike(path)&&!isExcluded(path)){
+      var method0=($request.method||"GET").toUpperCase();
+      try{var seen=readJSON("kemo_meituanfanfan_seen_v1",[]);seen.push({m:method0,p:path.replace(/^https?:\/\/[^/]+/,""),t:new Date().toISOString()});$persistentStore.write(JSON.stringify(seen.slice(-20)),"kemo_meituanfanfan_seen_v1");}catch(e){}
+      if(/^https?:\/\/offsiteact\.meituan\.com\//.test(url)&&!isExcluded(path)&&!isSignLike(path)&&method0!=="POST"){
+        silentRefresh(url,$request.headers||{});
+      }else if(/^https?:\/\/offsiteact\.meituan\.com\//.test(url)&&!isExcluded(path)&&(isSignLike(path)||method0==="POST")){
         var method=($request.method||"GET").toUpperCase();
         var rec={url:url,method:method,headers:$request.headers||{},body:$request.body||"",time:new Date().toISOString()};
         var all=readJSON(CAP_KEY,[]);var id=method+" "+path;var old=null;
@@ -193,16 +195,16 @@ function kemoParseRewardTotal(text){
         all=all.filter(function(r){return (r.method+" "+(r.url||"").split("?")[0])!==id;});
         all.push(rec);$persistentStore.write(JSON.stringify(all.slice(-10)),CAP_KEY);
         console.log("[美团返返] 已保存 "+id);
-        if(changed)$notification.post("美团返返获取成功","","已存手机本地，之后每天9:00自动签到，22:00汇总。");
+        if(changed&&_origPost)_origPost("美团返返获取成功","","已存手机本地，之后每天9:00自动签到，22:00汇总。");
       }
     }catch(e){console.log("[美团返返] 抓取错误 "+e);}
     $done({});return;
   }
-  var caps=readJSON(CAP_KEY,[]).filter(function(r){var p=(r.url||"").split("?")[0];return isSignLike(p)&&!isExcluded(p);});
+  var caps=readJSON(CAP_KEY,[]).filter(function(r){var p=(r.url||"").split("?")[0];return !isExcluded(p)&&(isSignLike(p)||(r.method||"").toUpperCase()==="POST");});
   if(!caps.length){saveResult(false,"还没抓取，打开福利页点一次签到");$done({});return;}
   var prev=readJSON(RES_KEY,{})[today()];
   if(prev&&prev.ok&&arg.indexOf("force=1")===-1){console.log("[美团返返] 今天已签成功，跳过补签");$done({});return;}
-  var pick=caps[caps.length-1];var headers={};var src=pick.headers||{};
+  var pick=caps.filter(function(r){return (r.method||"").toUpperCase()==="POST"&&isSignLike((r.url||"").split("?")[0]);}).pop()||caps.filter(function(r){return (r.method||"").toUpperCase()==="POST";}).pop()||caps[caps.length-1];var headers={};var src=pick.headers||{};
   Object.keys(src).forEach(function(k){if(/^(host|content-length|connection|accept-encoding)$/i.test(k))return;headers[k]=src[k];});
   var opts={url:pick.url,headers:headers,body:pick.body||""};var done=false;
   function finish(ok,msg){if(done)return;done=true;saveResult(ok,msg);console.log("[美团返返] "+(ok?"成功 ":"失败 ")+msg);$done({});}
