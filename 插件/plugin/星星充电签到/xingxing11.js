@@ -135,7 +135,7 @@ function kemoParseRewardTotal(text){
     var key="kemo_notify_queue";
     var q=[]; try{ q=JSON.parse($persistentStore.read(key)||"[]"); }catch(e){}
     q.push({t:t||"",s:s||"",b:b||"",d:new Date().toDateString()});
-    var _txt=(s||"")+" "+(b||"");var _ok=/成功|已签|完成|领取|\+\d|无变化|已完成/.test(_txt)&&!/失败|过期|失效|未登录|异常|没有本机/.test(_txt);var _rt=kemoParseRewardTotal(_txt);kemoSaveResult("星星充电",_ok,_rt.reward,_rt.total,_ok?"":String(s||b||"").slice(0,60));
+    var _txt=(s||"")+" "+(b||"");var _signOk=/签到：今日已签到/.test(_txt)||/签到：成功 \+[1-9][\d.]*/.test(_txt);var _ok=_signOk&&!/签到：失败/.test(_txt);var _rt=kemoParseRewardTotal(_txt);kemoSaveResult("星星充电",_ok,_rt.reward,_rt.total,_ok?"":String(b||s||"").slice(0,80));
     $persistentStore.write(JSON.stringify(q.slice(-30)),key);
   };
 }
@@ -763,10 +763,10 @@ async function xxcdRun() {
     try {
       const sign = await xxcdPost("starPoint/sign", {}, false, auth);
       const sd = sign.data || {};
-      progress++;
       const gained = Number(sd.basePoint || 0);
       const continuous = Number(sd.continuousDay || 0);
-      lines.push("签到：成功 +" + xxcdFmtPoints(gained) + " 积分" + (continuous ? "（连续 " + continuous + " 天）" : ""));
+      if (gained > 0) { progress++; lines.push("签到：成功 +" + xxcdFmtPoints(gained) + " 积分" + (continuous ? "（连续 " + continuous + " 天）" : "")); }
+      else lines.push("签到：失败（接口回了但积分没到账 +0，不能算成功）");
     } catch (e) {
       if (e.xxcdAuthExpired) throw e;
       lines.push("签到：失败（" + (e.message || e) + "）");

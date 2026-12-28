@@ -135,7 +135,7 @@ function kemoParseRewardTotal(text){
     var key="kemo_notify_queue";
     var q=[]; try{ q=JSON.parse($persistentStore.read(key)||"[]"); }catch(e){}
     q.push({t:t||"",s:s||"",b:b||"",d:new Date().toDateString()});
-    var _txt=(s||"")+" "+(b||"");var _ok=/成功|已签|完成|领取|\+\d|无变化|已完成/.test(_txt)&&!/失败|过期|失效|未登录|异常|没有本机/.test(_txt);var _rt=kemoParseRewardTotal(_txt);kemoSaveResult("T3打车",_ok,_rt.reward,_rt.total,_ok?"":String(s||b||"").slice(0,60));
+    var _txt=(s||"")+" "+(b||"");var _ok=(/签到：今日已签到/.test(_txt)||/签到：成功 \+[1-9][\d.]*/.test(_txt)||/签到：成功 \+0 福气 \+[1-9][\d.]*元券/.test(_txt))&&!/签到：(未开启|未完成|失败)/.test(_txt);var _rt=kemoParseRewardTotal(_txt);kemoSaveResult("T3打车",_ok,_rt.reward,_rt.total,_ok?"":String(b||s||"").slice(0,80));
     $persistentStore.write(JSON.stringify(q.slice(-30)),key);
   };
 }
@@ -487,6 +487,7 @@ async function t3DoSign(st) {
             else reward += Number(extra.rewardNum || 0);
         }
         const newDays = Number(main.signDays || main.counterDay || main.continuousDays || days || 0);
+        if (!(reward > 0 || coupon > 0)) return { signed: false, error: "签到接口回了但福气/券没到账，不能算成功" };
         return { signed: true, already: false, reward: reward, coupon: coupon, days: newDays, date: main.signDate || today };
     }
     return { signed: false, error: j.msg || ("签到失败(" + code + ")") };
@@ -881,7 +882,7 @@ async function t3Execute() {
     }
 
     let gain = delta > 0 ? delta : ((signRes && signRes.signed && !signRes.already ? (signRes.reward || 0) : 0) + (taskStats ? taskStats.rewardAmount : 0) + pending.amount);
-    const title = gain > 0 ? "今日 +" + gain + " 福气" : "每日任务已完成";
+    const title = (signRes && signRes.signed) ? (gain > 0 ? "今日 +" + gain + " 福气" : "今日已签到") : "签到未完成";
     const body = lines.join("\n");
     t3Log(body.replace(/\n/g, " | "));
     t3Notify(title, body);

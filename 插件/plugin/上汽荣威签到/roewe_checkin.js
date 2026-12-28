@@ -166,7 +166,7 @@ async function doCheckin(acc, index, total) {
   if (gained > 0) {
     return `${who} 🎬 签到成功 +${gained}积分${streakText}\n${msgs.join("，")}`;
   }
-  return `${who} ✅ 今日已签到${streakText}，明天再来哦～`;
+  return `${who} ❌ 签到未确认到账（积分+0，不能算成功）${streakText}`;
 }
 
 // ---------- 主流程 ----------
@@ -189,7 +189,7 @@ async function doCheckin(acc, index, total) {
     const r = await doCheckin(ACCOUNTS[i], i, ACCOUNTS.length);
     results.push(r);
   }
-  const ok = results.some((r) => r.includes("✅") || r.includes("🎬"));
+  const ok = results.length > 0 && results.every((r) => r.includes("✅") || r.includes("🎬"));
   const gained = results.join(" ").match(/\+(\d+)积分/);
   recordSummary(ok, ok ? ("已签到" + (gained ? " +" + gained[1] : "")) : results.join("；").slice(0, 60), results.some((r) => r.includes("Token已失效")));
   notify("荣威签到", ok ? "今日完成 ✅" : "签到未成功 ❌", results.join("\n"));

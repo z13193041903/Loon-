@@ -168,7 +168,10 @@ function kemoParseRewardTotal(text){
     if(status===403)return{kind:"forbidden",ok:false,msg:"服务端拒绝（未确认是登录问题）："+detail};
     var codeOk=/^(0|200|success|ok|true)$/i.test(code);
     var codeBad=code!==""&&!codeOk;
-    if(status>=200&&status<300&&!codeBad&&(codeOk||/成功|success|领取成功|签到成功|抢券成功/i.test(msg)))return{kind:"success",ok:true,msg:detail};
+    var amtM=String(body||"").match(/"(?:amount|couponAmount|rewardAmount|prizeAmount|faceValue|denomination|money|value)"\s*:\s*"?([\d.]+)/i)||String(body||"").match(/([\d.]+)\s*元[^"]{0,12}(?:提现券|券)/);
+    var hasReward=!!(amtM&&Number(amtM[1])>0)||/领取成功|抢券成功|已到账|到账成功/.test(msg);
+    if(status>=200&&status<300&&!codeBad&&hasReward)return{kind:"success",ok:true,msg:detail+(amtM&&Number(amtM[1])>0?" +"+amtM[1]+"元提现券":"")};
+    if(status>=200&&status<300&&!codeBad&&codeOk)return{kind:"noevidence",ok:false,msg:"领取接口只回code=0、没看到金额/券到账证据，不能算成功："+detail};
     if(status>=200&&status<300&&!code&&!msg)return{kind:"unknown",ok:false,msg:"服务端没说清，不能算成功："+detail};
     return{kind:"fail",ok:false,msg:"没成功："+detail};
   }
@@ -238,15 +241,17 @@ function kemoParseRewardTotal(text){
   // ---------- 定时领取：依次重放保存的领取请求 ----------
   var caps = readJSON(CAP_KEY, []).filter(function (r) {
     var p = (r.url || "").split("?")[0];
-    return isClaimLike(p) && !isLog(p);
+    if ((r.method || "GET").toUpperCase() !== "POST") return false;
+    if (/query|list|getgift|getcarousel|qrycoupon|info|detail/i.test(p)) return false;
+    return /claimdailygiftcoupon|\/claim|receive|redeem/i.test(p) && !isLog(p);
   });
   if (!caps.length) {
-    saveResult(false, "还没抓取，打开小程序点一次领取");
+    saveResult(false, "还没抓到真正的领取接口，打开小程序点一次领取提现券抓取（只打开页面不算）");
     $done({});
     return;
   }
   var prev = readJSON(RES_KEY, {})[today()];
-  if (prev && prev.ok && arg.indexOf("force=1") === -1) {
+  if (prev && prev.ok && /strict20261228b/.test(prev.msg || "") && arg.indexOf("force=1") === -1) {
     console.log("[笔笔省] 今天已领取成功，跳过补领");
     $done({});
     return;
@@ -254,7 +259,7 @@ function kemoParseRewardTotal(text){
   var idx = 0, okCount = 0, msgs = [];
   function finish() {
     var ok = okCount > 0;
-    saveResult(ok, msgs.join("；").slice(0, 120));
+    saveResult(ok, (msgs.join("；") + (ok ? " [strict20261228b]" : "")).slice(0, 160));
     console.log("[笔笔省] " + (ok ? "成功 " : "失败 ") + msgs.join("；"));
     $done({});
   }

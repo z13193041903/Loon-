@@ -456,7 +456,19 @@ async function runDailyWx(args, state, accAll) {
       try {
         const rc = await wxPost(acc, "/member-core-gateway/integral/v2/task/receive",
           { taskNo: "T00", reqSource: "WX_XCX_JTC", platformType: "WX_XCX_JTC", osType: "IOS" });
-        if (rc && rc.success) { signed = true; const g = wxPts(rc); totalGain += g; lines.push("✅ 签到成功" + (g ? " +" + g + "币" : "") + "（小程序）"); }
+        if (rc && rc.success) {
+          const g = wxPts(rc);
+          let rechecked = g > 0;
+          if (!rechecked) {
+            try {
+              const again = await wxPost(acc, "/member-core-gateway/integral/v2/show/query", { h5Source: "WX_XCX_JTC", reqVersion: "V2.0" });
+              const ss = again && again.data && again.data.signArea && again.data.signArea.signStatus;
+              rechecked = (ss === true || ss === 1 || ss === "1" || ss === "true");
+            } catch (e) {}
+          }
+          if (rechecked) { signed = true; totalGain += g; lines.push("✅ 签到成功" + (g ? " +" + g + "币" : "") + "（小程序）"); }
+          else lastErr = "签到接口回成功但复查未确认（停车币没到账、状态也没变）";
+        }
         else if (/已领取|已签到|今日已|重复/.test((rc && (rc.message || rc.msg)) || "")) { signed = true; lines.push("✅ 今日已签到（小程序）"); }
         else lastErr = (rc && (rc.message || rc.msg)) || "签到领取失败";
       } catch (e) { lastErr = String(e); }

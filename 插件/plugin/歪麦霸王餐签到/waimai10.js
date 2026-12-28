@@ -125,7 +125,7 @@ function kemoParseRewardTotal(text){
   function readJSON(k,def){try{var v=$persistentStore.read(k);return v?JSON.parse(v):def;}catch(e){return def;}}
   function authFP(h){var out=[];Object.keys(h||{}).forEach(function(k){if(/cookie|authorization|token|session|auth/i.test(k))out.push(k.toLowerCase()+"="+h[k]);});return out.sort().join("&");}
   function saveResult(ok,msg){var r=readJSON(RES_KEY,{});r[today()]={ok:!!ok,msg:String(msg||""),time:new Date().toISOString()};var keys=Object.keys(r).sort();while(keys.length>7){delete r[keys.shift()];}$persistentStore.write(JSON.stringify(r),RES_KEY); var _rt=kemoParseRewardTotal(msg); kemoSaveResult("歪麦",ok,_rt.reward,_rt.total,ok?"":msg);}
-  function isSignLike(p){return /sign|checkin|check-in|claim|reward|task|welfare|benefit|receive|exchange/i.test(p);}
+  function isSignLike(p){return /sign|checkin|check-in|claim|receive/i.test(p)&&!/task|reward|fission|user_info|info/i.test(p);}
   function isExcluded(p){return /\/log(\?|\/|$)/i.test(p)||/favicon\.ico/i.test(p)||/\/(report|track|stat)(\?|\/|$)/i.test(p);}
   if(arg.indexOf("mode=summary")!==-1){
     var res=readJSON(RES_KEY,{})[today()];var line;
@@ -153,9 +153,9 @@ function kemoParseRewardTotal(text){
     $done({});return;
   }
   var caps=readJSON(CAP_KEY,[]).filter(function(r){var p=(r.url||"").split("?")[0];return isSignLike(p)&&!isExcluded(p);});
-  if(!caps.length){saveResult(false,"还没抓取，打开我的页面点一次签到");$done({});return;}
+  if(!caps.length){saveResult(false,"还没抓到真正的签到接口（已抓的只是任务/用户信息查询），打开我的页面点一次签到抓取");$done({});return;}
   var prev=readJSON(RES_KEY,{})[today()];
-  if(prev&&prev.ok&&arg.indexOf("force=1")===-1){console.log("[歪麦霸王餐] 今天已签成功，跳过补签");$done({});return;}
+  if(prev&&prev.ok&&/strict20261228b/.test(prev.msg||"")&&arg.indexOf("force=1")===-1){console.log("[歪麦霸王餐] 今天已签成功，跳过补签");$done({});return;}
   var pick=caps[caps.length-1];var headers={};var src=pick.headers||{};
   Object.keys(src).forEach(function(k){if(/^(host|content-length|connection|accept-encoding)$/i.test(k))return;headers[k]=src[k];});
   var opts={url:pick.url,headers:headers,body:pick.body||""};var done=false;
@@ -165,8 +165,9 @@ function kemoParseRewardTotal(text){
     var status=resp&&resp.status?resp.status:0;var body=data||"";var msg="";
     try{var j=JSON.parse(body);msg=j.msg||j.message||j.errMsg||j.error_msg||"";if(!msg&&j.data&&typeof j.data==="object")msg=j.data.msg||j.data.message||"";}catch(e){}
     if(status===401||status===403||/未登录|登录过期|login|token.*(invalid|expire)/i.test(body))finish(false,"登录过期"+(msg?"："+msg:""));
-    else if(status>=200&&status<300&&!/失败|错误|fail|error/i.test(msg))finish(true,(msg||("HTTP "+status))+" "+body.slice(0,800));
-    else finish(false,(msg||("HTTP "+status)).slice(0,80));
+    else if(/已签到|今日已签|已经签到|已领取|重复签到/.test(msg+" "+body.slice(0,600)))finish(true,"今日已完成："+(msg||"已签到")+" [strict20261228b] "+body.slice(0,400));
+    else if(status>=200&&status<300&&(/签到成功|领取成功/.test(msg)||(/"(?:reward|amount|points?|coin|maili|麦粒)"\s*:\s*"?[1-9][\d.]*/i.test(body)&&!/失败|错误|fail|error/i.test(msg))))finish(true,(msg||("HTTP "+status))+" [strict20261228b] "+body.slice(0,400));
+    else finish(false,"没看到签到/麦粒到账证据，不能算成功："+(msg||("HTTP "+status)).slice(0,80));
   };
   try{if((pick.method||"GET").toUpperCase()==="POST")$httpClient.post(opts,cb);else $httpClient.get(opts,cb);}
   catch(e){finish(false,"请求异常 "+e);}

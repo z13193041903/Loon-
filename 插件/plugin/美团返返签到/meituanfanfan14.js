@@ -1,4 +1,4 @@
-// v15 2026-12-28: 捕获放宽到offsiteact全部接口(日志除外)，POST优先存，弹窗用原通知，记录最近接口路径方便查
+// 作者：KEMO
 //     作者：KEMO
 (function(){
   var s={retry:3,expireNotify:true,precheck:30,plugin:"美团返返",popup:true};
@@ -165,7 +165,10 @@ function kemoParseRewardTotal(text){
     if(status===403)return{kind:"forbidden",ok:false,msg:"服务端拒绝（未确认是登录问题）："+detail};
     var codeOk=/^(0|200|success|ok|true)$/i.test(code);
     var codeBad=code!==""&&!codeOk;
-    if(status>=200&&status<300&&!codeBad&&(codeOk||/成功|success|领取成功|签到成功|抢券成功/i.test(msg)))return{kind:"success",ok:true,msg:detail};
+    var amtM=String(body||"").match(/"(?:amount|rewardAmount|prizeAmount|cashAmount|points?|integral|coin)"\s*:\s*"?([\d.]+)/i);
+    var hasReward=!!(amtM&&Number(amtM[1])>0)||/签到成功|领取成功|已到账|到账成功/.test(msg);
+    if(status>=200&&status<300&&!codeBad&&hasReward)return{kind:"success",ok:true,msg:detail+(amtM&&Number(amtM[1])>0?" +"+amtM[1]:"")};
+    if(status>=200&&status<300&&!codeBad&&codeOk)return{kind:"noevidence",ok:false,msg:"接口只回code=0、没看到奖励/已签证据，不能算成功："+detail};
     if(status>=200&&status<300&&!code&&!msg)return{kind:"unknown",ok:false,msg:"服务端没说清，不能算成功："+detail};
     return{kind:"fail",ok:false,msg:"没成功："+detail};
   }
@@ -200,11 +203,11 @@ function kemoParseRewardTotal(text){
     }catch(e){console.log("[美团返返] 抓取错误 "+e);}
     $done({});return;
   }
-  var caps=readJSON(CAP_KEY,[]).filter(function(r){var p=(r.url||"").split("?")[0];return !isExcluded(p)&&(isSignLike(p)||(r.method||"").toUpperCase()==="POST");});
-  if(!caps.length){saveResult(false,"还没抓取，打开福利页点一次签到");$done({});return;}
+  var caps=readJSON(CAP_KEY,[]).filter(function(r){var p=(r.url||"").split("?")[0];return (r.method||"").toUpperCase()==="POST"&&!isExcluded(p)&&/sign|checkin|claim|receive|cash\/back/i.test(p)&&!/list|query|balance|info|unused|mall|rule|userrole/i.test(p);});
+  if(!caps.length){saveResult(false,"还没抓到真正的签到/领取接口（查询接口不算），打开福利页点一次签到抓取");$done({});return;}
   var prev=readJSON(RES_KEY,{})[today()];
-  if(prev&&prev.ok&&arg.indexOf("force=1")===-1){console.log("[美团返返] 今天已签成功，跳过补签");$done({});return;}
-  var pick=caps.filter(function(r){return (r.method||"").toUpperCase()==="POST"&&isSignLike((r.url||"").split("?")[0]);}).pop()||caps.filter(function(r){return (r.method||"").toUpperCase()==="POST";}).pop()||caps[caps.length-1];var headers={};var src=pick.headers||{};
+  if(prev&&prev.ok&&/strict20261228b/.test(prev.msg||"")&&arg.indexOf("force=1")===-1){console.log("[美团返返] 今天已签成功，跳过补签");$done({});return;}
+  var pick=caps[caps.length-1];var headers={};var src=pick.headers||{};
   Object.keys(src).forEach(function(k){if(/^(host|content-length|connection|accept-encoding)$/i.test(k))return;headers[k]=src[k];});
   var opts={url:pick.url,headers:headers,body:pick.body||""};var done=false;
   function finish(ok,msg){if(done)return;done=true;saveResult(ok,msg);console.log("[美团返返] "+(ok?"成功 ":"失败 ")+msg);$done({});}
@@ -212,7 +215,7 @@ function kemoParseRewardTotal(text){
     if(err){finish(false,"网络错误 "+err);return;}
     var status=resp&&resp.status?resp.status:0;var body=data||"";
     var r=classify(status,body);
-    finish(r.ok,r.ok?(r.msg+" "+body.slice(0,800)):r.msg);
+    finish(r.ok,r.ok?(r.msg+" [strict20261228b] "+body.slice(0,400)):r.msg);
   };
   try{if((pick.method||"GET").toUpperCase()==="POST")$httpClient.post(opts,cb);else $httpClient.get(opts,cb);}
   catch(e){finish(false,"请求异常 "+e);}

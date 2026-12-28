@@ -102,7 +102,7 @@ var $notify=function(name,title,body){
   title=String(title||"");body=String(body||"");
   var text=(title+" "+body).replace(/\n/g," ");
   if(/CK 已获取|CK 已自动|CK 获取成功/.test(title))return; // 捕获弹窗由设置层一行提示，关弹窗开关不弹
-  if(/签到成功|今日已签到|执行完成/.test(title)&&!/失败|未完成|异常/.test(title)){__kemoSave(true,text);return;}
+  if(/签到成功|今日已签到/.test(title)&&!/失败|未完成|异常/.test(title)){__kemoSave(true,text);return;}
   if(/签到：/.test(body)&&/已签到|签到成功/.test(body.split("\n")[0])){__kemoSave(true,text);return;}
   __kemoSave(false,text);
 };
@@ -520,7 +520,7 @@ async function mlnbRunTask() {
     }
 
     const after = (stats && stats.data) ? stats.data : before;
-    const signedOk = Number(after.signStatus) === 1 || signedNow;
+    const signedOk = Number(after.signStatus) === 1 || (Array.isArray(signRewards) && signRewards.length > 0);
     const days = Number(after.signDays || before.signDays || 0);
     const rw0 = Array.isArray(after.rewardList) && after.rewardList.length ? after.rewardList[0] : null;
     const calcType = Number(rw0 && rw0.signCalculateType || 2);

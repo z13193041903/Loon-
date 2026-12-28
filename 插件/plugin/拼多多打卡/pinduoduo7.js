@@ -104,8 +104,8 @@ var $notify=function(name,title,body){
   title=String(title||"");body=String(body||"");
   if(/CK 获取成功/.test(title)){$notification.post("拼多多打卡获取成功","","已存手机本地，之后每天8:30自动打卡，22:00汇总。");return;}
   if(/CK 已更新/.test(title)){$notification.post("拼多多打卡登录已续新","","捕获开着，抓到新登录已保存；关掉捕获开关就不再弹窗。");return;}
-  if(/打卡成功|今日已打卡|抽奖日/.test(title)){__pddSignOk=true;__pddMsg=title+(body?" "+body.replace(/\n/g," "):"");__pddSave(true,__pddMsg);return;}
-  if(/消费券点亮成功/.test(title)){if(__pddSignOk!==false)__pddSave(true,(__pddMsg?__pddMsg+"；":"")+"消费券已点亮");return;}
+  if(/打卡成功|今日已打卡/.test(title)){__pddSignOk=true;__pddMsg=title+(body?" "+body.replace(/\n/g," "):"");__pddSave(true,__pddMsg);return;}
+  if(/消费券点亮成功/.test(title)){if(__pddSignOk===true)__pddSave(true,__pddMsg+"；消费券已点亮");else __pddSave(false,"打卡未确认成功（消费券已点亮不算打卡）");return;}
   if(/消费券/.test(title)){if(__pddSignOk===true){__pddSave(true,__pddMsg+"；"+title);}else __pddSave(false,title+" "+body.replace(/\n/g," "));return;}
   __pddSignOk=false;__pddSave(false,title+" "+body.replace(/\n/g," "));
 };
@@ -435,7 +435,7 @@ function pddAnalyzeIndex(json) {
     else if (today && status === 0) state = "can";
     else if (today && (status === 1 || status === 3)) state = "signed";
     else if (!today && btn === 0) state = "can";
-    else if (!today && btn > 0) state = "signed";
+    else if (!today && btn > 0) state = "unknown";
     else if (status === 4) state = "notSign";
     const daysRaw = signIn.signInStatus !== undefined ? signIn.signInStatus : signIn.sign_in_status;
     const days = daysRaw !== undefined && daysRaw !== null && daysRaw !== "" && isFinite(Number(daysRaw)) ? Number(daysRaw) : null;
@@ -564,6 +564,11 @@ async function pddSignCron() {
         lines.push("积分：" + after.point);
     }
     if (after.days !== null && after.days !== undefined) lines.push("连续打卡：" + after.days + " 天");
+    var verified = after.state === "signed" || (after.point !== null && before.point !== null && after.point > before.point);
+    if (!verified) {
+        pddNotify("打卡失败", "签后复查未确认：状态不是已打卡、积分也没增加，不能算成功" + (lines.length ? "\n" + lines.join("\n") : ""));
+        st.lastRunDate = pddToday(); st.lastResult = "unverified"; pddSave(st); return;
+    }
     pddNotify("拼多多打卡成功", lines.join("\n") || "打卡完成");
 
     st.lastRunDate = pddToday();

@@ -102,7 +102,7 @@ var $notify=function(name,title,body){
   title=String(title||"");body=String(body||"");
   var text=(title+" "+body).replace(/\n/g," ");
   if(/CK 已获取|CK 已自动|CK 获取成功/.test(title))return; // 捕获弹窗由设置层一行提示，关弹窗开关不弹
-  if(/签到成功|今日已签到|执行完成/.test(title)&&!/失败|未完成|异常/.test(title)){__kemoSave(true,text);return;}
+  if(/签到成功|今日已签到/.test(title)&&!/失败|未完成|异常/.test(title)){__kemoSave(true,text);return;}
   if(/签到：/.test(body)&&/已签到|签到成功/.test(body.split("\n")[0])){__kemoSave(true,text);return;}
   __kemoSave(false,text);
 };
@@ -435,12 +435,20 @@ function alRunSign(c, args, parts, lines) {
     var beforeTask = cfg0.d.task || {};
     var todayItem = (cfg0.d.list || []).filter(function (x) { return String(x.day) === parts.ymd; })[0];
     var isSigned = !!(todayItem && Number(todayItem.is_sgin) === 1);
+    var signBonus = 0;
 
     function afterDaily() {
       return c.signConfig().then(function (cfg1) {
         if (!cfg1.ok) return cfg0;
         return cfg1;
       }).then(function (cfgNow) {
+        var ti = ((cfgNow.d && cfgNow.d.list) || []).filter(function (x) { return String(x.day) === parts.ymd; })[0];
+        var verified = !!(ti && Number(ti.is_sgin) === 1) || signBonus > 0;
+        if (!verified) {
+          for (var li = 0; li < lines.length; li++) {
+            if (/^签到：/.test(lines[li])) { lines[li] = "签到：失败（复查未确认：今日is_sgin不是1、签到积分也不是大于0，不能算成功）"; break; }
+          }
+        }
         return alRunResign(c, args, parts, cfgNow, lines).then(function (fin) {
           var finalTask = (fin.d.task) || {};
           var d = fin.d || cfgNow.d || {};
@@ -463,7 +471,7 @@ function alRunSign(c, args, parts, lines) {
       if (sj && sj.errCode === 10000 && sj.data) {
         var sd = sj.data;
         var t = Number(sd.type || 1);
-        var pt = Number(sd.bonus);
+        var pt = Number(sd.bonus); signBonus = isFinite(pt) ? pt : 0;
         var ptTxt = isFinite(pt) && pt > 0 ? "+" + pt + "积分" : "";
         var tagMap = { 1: "签到成功", 2: "签到成功并达成连签3天奖励", 3: "签到成功并达成连签7天奖励", 5: "签到成功并达成连签10天券奖励", 4: "签到成功并达成整月满签奖励" };
         var sub = sd.up_desc ? "（" + sd.up_desc + "）" : "";

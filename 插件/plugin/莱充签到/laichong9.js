@@ -135,7 +135,7 @@ function kemoParseRewardTotal(text){
     var key="kemo_notify_queue";
     var q=[]; try{ q=JSON.parse($persistentStore.read(key)||"[]"); }catch(e){}
     q.push({t:t||"",s:s||"",b:b||"",d:new Date().toDateString()});
-    var _txt=(s||"")+" "+(b||"");var _ok=/成功|已签|完成|领取|\+\d|无变化|已完成/.test(_txt)&&!/失败|过期|失效|未登录|异常|没有本机/.test(_txt);var _rt=kemoParseRewardTotal(_txt);kemoSaveResult("莱充",_ok,_rt.reward,_rt.total,_ok?"":String(s||b||"").slice(0,60));
+    var _txt=(s||"")+" "+(b||"");var _signOk=/签到：今日已完成/.test(_txt)||/签到：成功/.test(_txt);var _taskBad=/需要关注/.test(s||"")||/(视频任务|分享任务)：[^\n]*(失败|未|错误)/.test(_txt)||/：\d+\/\d+（本轮/.test(_txt)&&/需要关注/.test(s||"");var _ok=_signOk&&!_taskBad;var _rt=kemoParseRewardTotal(_txt);kemoSaveResult("莱充",_ok,_rt.reward,_rt.total,_ok?"":(_signOk?"签到成功但任务未完成：":"")+String(b||s||"").slice(0,80));
     $persistentStore.write(JSON.stringify(q.slice(-30)),key);
   };
 }
@@ -323,10 +323,12 @@ async function lcRun() {
             } else {
                 try {
                     const result = await lcApi(auth, "/task/complete", { period_id: sign.id });
+                    let claimOk = true;
                     if (Number(result.unclaimed_points) > 0) {
-                        try { await lcApi(auth, "/task/claim", { period_id: sign.id }); } catch (e) { hasError = true; }
+                        try { await lcApi(auth, "/task/claim", { period_id: sign.id }); } catch (e) { hasError = true; claimOk = false; }
                     }
-                    lines.push("签到：成功");
+                    if (claimOk && (Number(result.current_progress) > 0 || Number(result.unclaimed_points) > 0)) lines.push("签到：成功");
+                    else { lines.push("签到：失败（没看到进度/积分到账证据）"); hasError = true; }
                 } catch (e) {
                     const message = lcError(e);
                     if (/已签|重复|已完成/.test(message)) lines.push("签到：今日已完成");

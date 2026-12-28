@@ -20,7 +20,7 @@ cron = input,"0 8 * * *",type=string,tag=定时表达式,desc=符合CRON格式�
 
 [Script]
 http-request (?i)https?:\/\/social\.roewe\.com\.cn\/api\/energy\/task script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/上汽荣威签到/roewe_capture2.js?v=20261226f, tag=荣威Token捕获, enable={capture}, argument=popup={popup}
-cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/上汽荣威签到/roewe_checkin.js?v=20261226f", {${notify}, ${maxtimes}, ${delay}, ${accounts}, ${debug}}) with tag="上汽荣威签到"
+cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/上汽荣威签到/roewe_checkin.js?v=20261228b", {${notify}, ${maxtimes}, ${delay}, ${accounts}, ${debug}}) with tag="上汽荣威签到"
 
 generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/上汽荣威签到/roewe_capture2.js?v=20261226f, tag=荣威-立即检查登录, timeout=30, argument=mode=check, enable=true
 

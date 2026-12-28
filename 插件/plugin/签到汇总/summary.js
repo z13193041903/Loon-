@@ -1,4 +1,4 @@
-// KEMO统一签到汇总 22:00 存历史5天（作者KEMO）
+// 作者：KEMO
 (function(){
   var names=["星星充电","莱充","T3打车","QQ音乐","美团返返","笔笔省","歪麦","小蚕","拼多多打卡","一点点奶茶","茉莉奶白","特来电","WPS","荣威","捷停车"];
   var d=new Date();var ds=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
@@ -7,18 +7,18 @@
   var okLines=[],badLines=[],urgentLines=[],okCount=0,total=0;
   names.forEach(function(n){
     var r=today[n];
+    total++;
     if(!r){
-      // 特来电重点监测：今天没结果也算漏签风险，置顶紧急提醒
-      if(n==="特来电"){total++;urgentLines.push("🚨【特来电漏签风险】特来电\u3000今天没打卡结果，赶紧打开特来电小程序→我的→签到手动打卡，别断365天");}
+      if(n==="特来电")urgentLines.push("🚨【特来电漏签风险】特来电\u3000今天没打卡结果，赶紧打开特来电小程序→我的→签到手动打卡，别断365天");
+      else badLines.push("❌ "+n+"\u3000今天没运行（没结果，检查插件是否启用/刷新）");
       return;
     }
-    total++;
     if(r.ok){okCount++;var rw=String(r.reward||"").slice(0,160);var line;if(rw.indexOf("；")>=0)line="✅ "+n+"\u3000"+rw;else{line="✅ "+n+"\u3000已签到";var m=rw.match(/[\d.]+/);if(m&&Number(m[0])>0)line+="\u3000+"+m[0];}okLines.push(line);}
     else if(n==="特来电")urgentLines.push("🚨【特来电漏签风险】特来电\u3000没签成功："+(String(r.msg||"没成功").slice(0,60))+"，赶紧手动打卡，别断365天");
     else if(r.expired)badLines.push("⚠️ "+n+"\u3000登录过期，打开一次"+(n==="歪麦"||n==="小蚕"||n==="拼多多打卡"?"APP":"小程序")+"点一次");
     else badLines.push("❌ "+n+"\u3000"+(String(r.msg||"没成功").slice(0,40)));
   });
-  if(!total){$done({});return;}
+  total=names.length;
   var lines=urgentLines.slice();
   if(lines.length&&okLines.length)lines.push("");
   lines=lines.concat(okLines);

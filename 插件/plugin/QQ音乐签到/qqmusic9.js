@@ -111,6 +111,7 @@ function kemoSaveResult(name,ok,reward,total,msg){
     var d=new Date();var ds=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
     if(!all[ds])all[ds]={};
     var old=all[ds][name]||{};
+    if(name==="QQ音乐"&&old.ok&&!ok)return;
     all[ds][name]={ok:!!ok,reward:(reward!==null&&reward!==undefined&&reward!=="")?reward:(old.reward||""),total:(total!==null&&total!==undefined&&total!=="")?total:(old.total||""),msg:String(msg||old.msg||""),expired:/过期|失效|未登录|重新打开|还没抓取/.test(String(msg||""))};
     var ks=Object.keys(all).sort();while(ks.length>7){delete all[ks.shift()];}
     $persistentStore.write(JSON.stringify(all),key);
@@ -135,7 +136,7 @@ function kemoParseRewardTotal(text){
     var key="kemo_notify_queue";
     var q=[]; try{ q=JSON.parse($persistentStore.read(key)||"[]"); }catch(e){}
     q.push({t:t||"",s:s||"",b:b||"",d:new Date().toDateString()});
-    var _txt=(s||"")+" "+(b||"");var _ok=/成功|已签|完成|领取|\+\d|无变化|已完成/.test(_txt)&&!/失败|过期|失效|未登录|异常|没有本机/.test(_txt);var _rt=kemoParseRewardTotal(_txt);kemoSaveResult("QQ音乐",_ok,_rt.reward,_rt.total,_ok?"":String(s||b||"").slice(0,60));
+    var _txt=(s||"")+" "+(b||"");var _ok=/签到成功|今日已签到/.test(_txt)&&!/签到回执未确认|签到状态不明/.test(_txt);var _rt=kemoParseRewardTotal(_txt);kemoSaveResult("QQ音乐",_ok,_rt.reward,_rt.total,_ok?"":String(b||s||"").slice(0,80));
     $persistentStore.write(JSON.stringify(q.slice(-30)),key);
   };
 }

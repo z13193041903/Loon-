@@ -150,17 +150,21 @@ function kemoParseRewardTotal(text){
     if(status===403)return{kind:"forbidden",ok:false,msg:"服务端拒绝（未确认是登录问题）："+detail};
     if(/未完成|未达成|暂无可领|没有可领|不可领取|条件不足|not.?eligible/i.test(text))return{kind:"none",ok:false,msg:"暂无可领："+detail};
     var codeOk=/^(0|200|success|ok|true)$/i.test(code),codeBad=code!==""&&!codeOk;
-    if(status>=200&&status<300&&!codeBad&&(codeOk||/成功|success/i.test(msg)))return{kind:"success",ok:true,msg:detail};
+    var amtM=String(body||"").match(/"(?:amount|rewardAmount|prizeAmount|yuanbao|ingot|points?|integral|coin|couponAmount)"\s*:\s*"?([\d.]+)/i);
+    var hasReward=!!(amtM&&Number(amtM[1])>0)||/签到成功|领取成功|抢券成功|已到账|到账成功/.test(msg);
+    if(status>=200&&status<300&&!codeBad&&hasReward)return{kind:"success",ok:true,msg:detail+(amtM&&Number(amtM[1])>0?" +"+amtM[1]:"")};
+    if(status>=200&&status<300&&!codeBad&&codeOk)return{kind:"noevidence",ok:false,msg:"接口只回code=0、没看到到账证据，不能算成功："+detail};
     if(status>=200&&status<300&&!code&&!msg)return{kind:"unknown",ok:false,msg:"服务端没说清，不能算成功："+detail};
     return{kind:"fail",ok:false,msg:"没成功："+detail};
   }
   function dayState(){var all=readJSON(DAY_KEY,{});if(!all[today()])all[today()]={};var ks=Object.keys(all).sort();while(ks.length>7)delete all[ks.shift()];return all;}
-  function saveDay(cat,ok,msg){var all=dayState();all[today()][cat]={ok:!!ok,msg:String(msg||""),time:new Date().toISOString()};writeJSON(DAY_KEY,all);syncSummary(all[today()]);}
+  function saveDay(cat,ok,msg){var all=dayState();all[today()][cat]={ok:!!ok,strict:true,msg:String(msg||""),time:new Date().toISOString()};writeJSON(DAY_KEY,all);syncSummary(all[today()]);}
   function syncSummary(d){
     var parts=[],allOk=true,any=false;
     ["coupon","sign","yuanbao"].forEach(function(c){
-      var r=d[c];if(!r)return;any=true;
-      if(c==="yuanbao"&&/暂无可领/.test(r.msg||"")){parts.push("✅ 元宝:暂无可领");return;}
+      var r=d[c];any=true;
+      if(!r){allOk=false;parts.push("❌ "+LABEL[c]+":今天没运行/还没捕获");return;}
+      if(c==="yuanbao"&&/暂无可领/.test(r.msg||"")){allOk=false;parts.push("⚪ 元宝:暂无可领(不算成功)");return;}
       if(r.ok)parts.push("✅ "+LABEL[c]+":"+(c==="coupon"?"抢到了":c==="sign"?"已签到":"已领取"));
       else{allOk=false;parts.push("❌ "+LABEL[c]+":"+(r.msg||"没成功").slice(0,40));}
     });
@@ -206,7 +210,9 @@ function kemoParseRewardTotal(text){
         // 作者：KEMO
         if(isMini){
           var caps=readJSON(CAP_KEY,{});
-          caps[cat]={url:url,method:($request.method||"GET").toUpperCase(),headers:hdrs,body:body,time:new Date().toISOString()};
+          var isQuery=/query|list|info|detail|get[A-Z]|\/get(\/|\?|$)/i.test(url)&&!/claim|receive|sign|checkin/i.test(url);
+          var oldCap=caps[cat];
+          if(!(isQuery&&oldCap&&!oldCap.query))caps[cat]={url:url,method:($request.method||"GET").toUpperCase(),headers:hdrs,body:body,time:new Date().toISOString(),query:!!isQuery};
           writeJSON(CAP_KEY,caps);try{$persistentStore.write(String(Date.now()),"kemo_last_capture_小蚕");}catch(e){}
           console.log("[小蚕] 已捕获 "+cat);
           var popupOn=true;
@@ -233,7 +239,7 @@ function kemoParseRewardTotal(text){
   else{queue=["yuanbao","sign"];}                           // 白天多次查元宝，签到补漏
   var day=dayState()[today()];
   queue=queue.filter(function(c){
-    if(day[c]&&day[c].ok)return false;
+    if(day[c]&&day[c].ok&&day[c].strict)return false;
     if(c==="yuanbao"&&day[c]&&/已领取/.test(day[c].msg||""))return false;
     return true;
   });
