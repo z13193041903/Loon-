@@ -2,7 +2,7 @@
 (function(){
   var s={retry:3,expireNotify:true,precheck:30,plugin:"歪麦",popup:true};
   try{
-    if(typeof $argument==="object"&&$argument){var o=$argument;if(o.popup!==undefined)s.popup=o.popup!==false;if(o.retry!==undefined)s.retry=Math.max(0,Math.min(5,parseInt(o.retry,10)||0));if(o.precheck!==undefined)s.precheck=parseInt(o.precheck,10)||30;if(o.expireNotify!==undefined)s.expireNotify=o.expireNotify!==false;} var raw=(typeof $argument==="string")?$argument:"";
+    if(typeof $argument==="object"&&$argument){var o=$argument;if(o.popup!==undefined)s.popup=!(o.popup===false||o.popup==="false"||o.popup===0||o.popup==="0");if(o.retry!==undefined)s.retry=Math.max(0,Math.min(5,parseInt(o.retry,10)||0));if(o.precheck!==undefined)s.precheck=parseInt(o.precheck,10)||30;if(o.expireNotify!==undefined)s.expireNotify=!(o.expireNotify===false||o.expireNotify==="false"||o.expireNotify===0||o.expireNotify==="0");} var raw=(typeof $argument==="string")?$argument:"";
     raw.split("&").forEach(function(p){var i=p.indexOf("=");if(i>0){var k=p.slice(0,i),v=decodeURIComponent(p.slice(i+1));if(k==="retry")s.retry=Math.max(0,Math.min(5,parseInt(v,10)||0));if(k==="expireNotify")s.expireNotify=!(v==="false"||v==="0");if(k==="precheck")s.precheck=Math.max(0,Math.min(180,parseInt(v,10)||0));if(k==="plugin")s.plugin=v;if(k==="mode")s.mode=v;if(k==="popup")s.popup=!(v==="false"||v==="0");}});
   }catch(e){}
   function today(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
@@ -24,7 +24,7 @@
     var age=last?Math.round((Date.now()-last)/3600000*10)/10:null;
     var res="";try{var all=JSON.parse($persistentStore.read("kemo_signin_results_v1")||"{}");var r=(all[today()]||{})[s.plugin];if(r)res=r.ok?"今天已签到":("今天没成功："+(r.msg||"")); }catch(e){}
     var health=!last?"❌ 还没捕获，打开一次App":(age>168?"⚠️ 7天没打开，不影响签到，顺手打开一次App更稳":"✅ 正常");
-    var srcInfo="";try{var _st=JSON.parse($persistentStore.read("kemo_waimai_sources_v4")||"{}");var _r=_st.app;if(!_r)srcInfo="\nApp：还没捕获，打开歪麦App到我的/订单，点金币文字，再点去签到，最后点立即签到领";else{var _dis=_st.disabled&&_st.disabled.app&&_st.disabled.app>_r.ts;srcInfo="\nApp：✅已捕获 "+new Date(_r.ts).toLocaleString()+(_dis?"（已停用，按我的/订单→金币文字→去签到→立即签到领重新点一次恢复）":"");}if(_st.recentSeen)srcInfo+="\n最近接口："+_st.recentSeen;}catch(e){}
+    var srcInfo="";try{var _st=JSON.parse($persistentStore.read("kemo_waimai_sources_v4")||"{}");var _r=_st.app;if(!_r)srcInfo="\nApp：还没捕获，打开歪麦App到我的/订单，点金币文字，再点去签到，最后点立即签到领";else{var _dis=_st.disabled&&_st.disabled.app&&_st.disabled.app>_r.ts;srcInfo="\nApp：✅已捕获 "+new Date(_r.ts).toLocaleString()+(_dis?"（已停用，按我的/订单→金币文字→去签到→立即签到领重新点一次恢复）":"");}srcInfo+="\n脚本版本：v20261230b";if(_st.recentList&&_st.recentList.length)srcInfo+="\n最近接口：\n"+_st.recentList.join("\n");else if(_st.recentSeen)srcInfo+="\n最近接口："+_st.recentSeen;}catch(e){}
     var body=(last?("最近捕获："+age+"小时前"):"最近捕获：无")+"\n健康："+health+srcInfo+(res?"\n"+res:"");
     try{$notification.post(s.plugin+" 登录检查","",body);}catch(e){}
     // 阻止后面的签到逻辑重复运行
@@ -203,9 +203,13 @@ function kemoParseRewardTotal(text){
         if(sourceOf($request.headers)==="mini"){$done({});return;}
         var st=loadStore();
         var plain=bodyPlain($request.body);
-        // 真签到判定：路径是签到接口，或加密请求体里写明签到服务/行为（立即签到领走这个）
-        var isSign=/api_user_sign_in/i.test(path)||/api_user_sign_in|sign_in_v2/i.test(plain);
-        st.recentSeen="App "+path.replace(/^https?:\/\/[^\/]+/,"")+(isSign?"（真签到）":"（查询，静默）");
+        // 真签到判定：路径、解密后服务名/行为任一命中；统计上报不覆盖真签到记录
+        var isSign=/api_user_sign_in|sign_in|signin/i.test(path)||/api_user_sign_in|sign_in_v2|"userBehavior"\s*:\s*"sign/i.test(plain);
+        var isReport=/\/(report|log|track|analytics|collect)(\/|$)/i.test(path);
+        var seen="v20261230b App "+path.replace(/^https?:\/\/[^\/]+/,"")+(isSign?"（真签到）":isReport?"（统计，静默）":"（查询，静默）");
+        st.recentList=Array.isArray(st.recentList)?st.recentList:[];
+        if(!isReport||!st.recentList.length){st.recentList.unshift(seen);st.recentList=st.recentList.slice(0,5);st.recentSeen=seen;}
+        st.scriptVersion="v20261230b";st.lastSeenAt=Date.now();
         // 任意App请求只要带token就静默续新；请求体没带userId时沿用上次存的
         var cred=extractCred($request.headers,$request.body,st.app&&st.app.userId);
         if(cred){
@@ -213,9 +217,11 @@ function kemoParseRewardTotal(text){
           if(st.disabled.app&&st.disabled.app<cred.ts)delete st.disabled.app;
           $persistentStore.write(JSON.stringify(st),STORE);
           try{$persistentStore.write(String(Date.now()),"kemo_last_capture_歪麦");}catch(e){}
-          // 只有真签到才弹窗，且每次点立即签到领都弹（不再要求token变化）；查询静默
           if(isSign&&globalThis.__kemoPopup!==false)(globalThis.__kemoOrigPost||$notification.post)("歪麦 ✅已捕获","","App真签到已抓到，已存手机本地，之后每天9:10自动签到，22:00汇总。");
-        }else{$persistentStore.write(JSON.stringify(st),STORE);}
+        }else{
+          $persistentStore.write(JSON.stringify(st),STORE);
+          if(isSign&&globalThis.__kemoPopup!==false)(globalThis.__kemoOrigPost||$notification.post)("歪麦 ⚠️看到真签到但没抓到登录","","点立即检查登录截图发回，不要反复点。");
+        }
       }
     }catch(e){console.log("[歪麦] 抓取错误 "+e);}
     $done({});return;
