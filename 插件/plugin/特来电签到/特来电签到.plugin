@@ -1,5 +1,5 @@
 #!name = 特来电签到
-#!desc = 用法：先在特来电小程序「我的→签到」选一个奖品并开始打卡，再进签到页一次，看到已捕获即可。之后每天重点防漏签：8:25打卡，12:25、20:25自动重试，21:30最后补签，22:00汇总；任一次失败立刻弹🚨【特来电漏签风险】，汇总里置顶，邮件标题也带🚨。注意：没选奖品开始打卡时不会乱签，会在汇总里提醒先选。捕获登录保持开（静默续新防过期），抓到后关「弹窗提醒」就不弹，别关捕获。设置里可改：捕获登录、弹窗提醒、失败重试、提前检查、紧急提醒、多次补签和定时；点脚本里「立即检查登录」看最近抓取。状态待真机确认。
+#!desc = 用法：先在特来电小程序「我的→签到」选一个奖品并开始打卡，再进签到页一次，看到已捕获即可。之后每天重点防漏签：8:25打卡，12:25、20:25自动重试，21:30最后补签，22:00汇总；任一次失败立刻弹🚨【特来电漏签风险】，汇总里置顶，邮件标题也带🚨。注意：没选奖品开始打卡时不会乱签，会在汇总里提醒先选。捕获登录保持开（静默续新防过期），抓到后关「弹窗提醒」就不弹，别关捕获。设置里可改：捕获登录、弹窗提醒、失败重试、提前检查、紧急提醒、多次补签和定时；点脚本里「立即检查登录」看最近抓取。已同步鲸屿完整版v1.2.0：先查每日任务、免费补签卡补漏、视频/评论任务自动完成、做不了的任务通知手动清单。状态待真机确认。
 #!author = KEMO
 #!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-full.svg?v=20261226c
 #!homepage = https://github.com/z13193041903/Loon-
@@ -17,11 +17,11 @@ cronRetry = input,"25 12,20 * * *",type=string,tag=重试定时（12:25、20:25�
 cronLast = input,"30 21 * * *",type=string,tag=最后补签定时（21:30）,desc=汇总前最后补一次，符合CRON格式
 
 [Script]
-http-request ^https:\/\/sgi\.teld\.(?:cn|cc)\/api\/[Ii]nvoke script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/特来电签到/teld1.js?v=20261227kemo2, tag=特来电获取登录状态, requires-body=true, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
-cron ${cronFocus} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/特来电签到/teld1.js?v=20261227kemo2", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=180, tag="特来电重点打卡8:25"
-cron ${cronRetry} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/特来电签到/teld1.js?v=20261227kemo2", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with enable=${makeup}, timeout=180, tag="特来电重试12:25/20:25"
-cron ${cronLast} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/特来电签到/teld1.js?v=20261227kemo2", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with enable=${makeup}, timeout=180, tag="特来电最后补签21:30"
-generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/特来电签到/teld1.js?v=20261227kemo2, tag=特来电-立即检查登录, timeout=30, argument=plugin=特来电&mode=check&precheck={precheck}
+http-request ^https:\/\/sgi\.teld\.(?:cn|cc)\/api\/[Ii]nvoke script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/特来电签到/teld1.js?v=20261229a, tag=特来电获取登录状态, requires-body=true, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
+cron ${cronFocus} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/特来电签到/teld1.js?v=20261229a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=300, tag="特来电重点打卡8:25"
+cron ${cronRetry} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/特来电签到/teld1.js?v=20261229a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with enable=${makeup}, timeout=300, tag="特来电重试12:25/20:25"
+cron ${cronLast} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/特来电签到/teld1.js?v=20261229a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with enable=${makeup}, timeout=300, tag="特来电最后补签21:30"
+generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/特来电签到/teld1.js?v=20261229a, tag=特来电-立即检查登录, timeout=30, argument=plugin=特来电&mode=check&precheck={precheck}
 
 [Mitm]
 hostname = sgi.teld.cn, sgi.teld.cc
