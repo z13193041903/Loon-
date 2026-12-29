@@ -1,4 +1,4 @@
-//     作者：KEMO
+// 作者：KEMO
 (function(){
   var s={retry:3,expireNotify:true,precheck:30,plugin:"歪麦",popup:true};
   try{
@@ -10,7 +10,9 @@
   // 记录最近一次打开/抓取时间（自动续新证据）
   try{
     if(typeof $request!=="undefined"&&$request&&$request.url&&typeof $persistentStore!=="undefined"){
-      $persistentStore.write(String(Date.now()),"kemo_last_capture_"+s.plugin);
+      var _ua="";try{var _hh=$request.headers||{};Object.keys(_hh).forEach(function(k){if(k.toLowerCase()==="user-agent")_ua=String(_hh[k]||"");});}catch(e){}
+      var _isMini=/MicroMessenger|miniProgram/i.test(_ua);
+      if(!(_isMini&&s.plugin==="歪麦"))$persistentStore.write(String(Date.now()),"kemo_last_capture_"+s.plugin);
       var _pk="kemo_capture_popup_"+s.plugin;var _last=parseInt($persistentStore.read(_pk)||"0",10)||0;
       var _u=String($request.url||"");var _focusCap=/^(歪麦|美团返返|笔笔省|小蚕)$/.test(s.plugin);var _signLike=/sign|checkin|check-in|claim|receive|redeem|coupon|attendance|clock/i.test(_u);var _queryLike=/query|list|info|detail|history|balance|profile/i.test(_u)&&!_signLike;
       if(!_focusCap&&!_queryLike&&s.plugin!=="签到"&&Date.now()-_last>5000){$persistentStore.write(String(Date.now()),_pk);if(s.popup&&_origPost){try{_origPost(s.plugin+" ✅已捕获","","");}catch(e){}}}
@@ -22,7 +24,7 @@
     var age=last?Math.round((Date.now()-last)/3600000*10)/10:null;
     var res="";try{var all=JSON.parse($persistentStore.read("kemo_signin_results_v1")||"{}");var r=(all[today()]||{})[s.plugin];if(r)res=r.ok?"今天已签到":("今天没成功："+(r.msg||"")); }catch(e){}
     var health=!last?"❌ 还没捕获，打开一次App":(age>168?"⚠️ 7天没打开，不影响签到，顺手打开一次App更稳":"✅ 正常");
-    var srcInfo="";try{var _st=JSON.parse($persistentStore.read("kemo_waimai_sources_v4")||"{}");function _fmt(nm,k){var r=_st[k];if(!r)return nm+"：还没捕获";var dis=_st.disabled&&_st.disabled[k]&&_st.disabled[k]>r.ts;return nm+"：✅已捕获 "+new Date(r.ts).toLocaleString()+(dis?"（已停用，重新打开点签到恢复）":"");}srcInfo="\n"+_fmt("App","app")+"\n"+_fmt("小程序","mini")+(_st.lastSuccessSource?"\n上次成功入口："+(_st.lastSuccessSource==="mini"?"小程序":"App"):"")+(_st.recentSeen?"\n最近接口："+_st.recentSeen:"");}catch(e){}
+    var srcInfo="";try{var _st=JSON.parse($persistentStore.read("kemo_waimai_sources_v4")||"{}");var _r=_st.app;if(!_r)srcInfo="\nApp：还没捕获，打开歪麦App到我的/订单，点金币文字，再点去签到，最后点立即签到领";else{var _dis=_st.disabled&&_st.disabled.app&&_st.disabled.app>_r.ts;srcInfo="\nApp：✅已捕获 "+new Date(_r.ts).toLocaleString()+(_dis?"（已停用，按我的/订单→金币文字→去签到→立即签到领重新点一次恢复）":"");}if(_st.recentSeen)srcInfo+="\n最近接口："+_st.recentSeen;}catch(e){}
     var body=(last?("最近捕获："+age+"小时前"):"最近捕获：无")+"\n健康："+health+srcInfo+(res?"\n"+res:"");
     try{$notification.post(s.plugin+" 登录检查","",body);}catch(e){}
     // 阻止后面的签到逻辑重复运行
@@ -89,7 +91,7 @@
 })();
 
 
-// KEMO统一汇总结果（共享）
+// 统一汇总结果（共享）
 function kemoSaveResult(name,ok,reward,total,msg){
   try{
     var key="kemo_signin_results_v1";var all={};try{all=JSON.parse($persistentStore.read(key)||"{}");}catch(e){}
@@ -108,15 +110,16 @@ function kemoParseRewardTotal(text){
   if(!reward){m=s.match(/\+\s*([\d.]+)\s*(积分|金币|福气|麦粒|提现券)/);if(m)reward="+"+m[1]+m[2];}
   if(!total){m=s.match(/(?:余额|总积分|目前|当前)[：:\s]*([\d.]+)\s*(积分|金币|福气|麦粒|提现券)?/);if(m)total=m[1]+(m[2]||"");}
   if(!total){m=s.match(/→\s*([\d.]+)/);if(m)total=m[1];}
+  if(!total){m=s.match(/金币[：:\s]*([\d.]+)/);if(m)total=m[1]+"金币";}
   if(!reward){m=s.match(/"(?:rewardPoints|rewardPoint|gainPoints|addPoints|signPoints|rewardCoins|rewardAmount|pointsReward)"\s*:\s*"?([\d.]+)/i);if(m&&Number(m[1])>0)reward="+"+m[1]+"积分";}
   if(!total){m=s.match(/"(?:totalPoints|totalPoint|pointsTotal|pointBalance|pointsBalance|totalCoins|coinBalance|totalScore|scoreBalance|totalAccount)"\s*:\s*"?([\d.]+)/i);if(m)total=m[1];}
   if(total&&!/[^\d.]$/.test(total)&&reward){var u=reward.match(/(积分|金币|福气|麦粒|提现券)$/);if(u)total+=u[1];}
   return{reward:reward,total:total};
 }
 
-// 歪麦霸王餐每日签到（KEMO）App+小程序双入口版
-// App与微信小程序共用同一后端域名，按UA区分入口分别存登录；签到时先试上次成功入口，成功即停另一个，
-// 某入口登录失效自动停用该入口（重新打开点签到捕获后恢复），避免互踢覆盖。只存手机本地，不外发。
+// 歪麦霸王餐每日签到，只用App（小程序没有金币签到入口，小程序请求直接忽略）
+// 入口：我的/订单 → 点金币文字 → 点去签到 → 点立即签到领。真签到请求才弹已捕获，
+// 用户信息/任务等查询请求只静默续新登录不弹窗。只存手机本地，不外发。
 (function () {
   var STORE="kemo_waimai_sources_v4",RES_KEY="kemo_waimai_result_v3",LEGACY="kemo_waimai_point_v3";
   var BODY_KEY="jnd674751fh6fkgu",SIGN_KEY="asdf545asdf4545d";
@@ -161,7 +164,6 @@ function kemoParseRewardTotal(text){
   function aesDec(b64,key){try{var data=b64dec(b64);if(!data.length||data.length%16)return "";var w=expandKey(key),out=[];for(var i=0;i<data.length;i+=16)out=out.concat(aesBlock(data.slice(i,i+16),w,true));var pad=out[out.length-1];if(pad>0&&pad<=16)out=out.slice(0,out.length-pad);return bytesUtf8(out);}catch(e){return "";}}
   function headerGet(h,name){var ks=Object.keys(h||{});for(var i=0;i<ks.length;i++)if(ks[i].toLowerCase()===name)return h[ks[i]];return "";}
   function sourceOf(headers){var ua=String(headerGet(headers,"user-agent")||""),app=String(headerGet(headers,"application")||"");return (/MicroMessenger|miniProgram/i.test(ua)||/mini|wechat|wx/i.test(app))?"mini":"app";}
-  function srcName(k){return k==="mini"?"小程序":"App";}
   function loadStore(){
     var st=readJSON(STORE,null);
     if(!st){st={disabled:{}};
@@ -173,17 +175,21 @@ function kemoParseRewardTotal(text){
     if(!st.disabled)st.disabled={};
     return st;
   }
-  function extractCred(headers,body){
+  function bodyPlain(body){
+    try{var b=typeof body==="string"?JSON.parse(body||"{}"):(body||{});if(b.json)return aesDec(b.json,BODY_KEY)||"";return JSON.stringify(b);}catch(e){return "";}
+  }
+  function extractCred(headers,body,fallbackUserId){
     var token=headerGet(headers,"token");if(!token)return null;
     var userId="";
-    try{var b=typeof body==="string"?JSON.parse(body||"{}"):(body||{});if(b.json){var plain=aesDec(b.json,BODY_KEY);var o=JSON.parse(plain||"{}");userId=o.userId||"";}if(!userId&&b.userId)userId=b.userId;}catch(e){}
+    try{var o=JSON.parse(bodyPlain(body)||"{}");userId=o.userId||o.user_id||"";}catch(e){}
+    if(!userId&&fallbackUserId)userId=fallbackUserId;
     if(!userId)return null;
     var keep={};Object.keys(headers||{}).forEach(function(k){if(!/^(host|content-length|connection|accept-encoding|sign|timestamp|nonce|x-fetch-ts)$/i.test(k))keep[k]=headers[k];});
     return {token:String(token),userId:String(userId),headers:keep,ts:Date.now()};
   }
   if(arg.indexOf("mode=summary")!==-1){
     var res=readJSON(RES_KEY,{})[today()];var line;
-    if(!res)line="❌ 歪麦：今天没运行（打开App或小程序我的页面点一次签到）";
+    if(!res)line="❌ 歪麦：今天没运行（App还没捕获，打开歪麦App到我的/订单，点金币文字，再点去签到，最后点立即签到领）";
     else if(res.ok)line="✅ 歪麦：成功"+(res.msg?"（"+res.msg+"）":"");
     else line="❌ 歪麦：没成功（"+(res.msg||"未知原因")+"）";
     $notification.post("今日签到汇总","",line);$done({});return;
@@ -193,18 +199,22 @@ function kemoParseRewardTotal(text){
       var url=String($request.url||""),path=url.split("?")[0];
       var host=(url.match(/^https?:\/\/([^\/]+)/)||[])[1]||"";
       if(/(^|\.)waimaimingtang\.com$/i.test(host)){
-        var st=loadStore(),src=sourceOf($request.headers);
-        st.recentSeen=srcName(src)+" "+path.replace(/^https?:\/\/[^\/]+/,"");
-        var isInfo=/api_user_info_one/.test(path),isSign=/api_user_sign_in|sign_in|signin/i.test(path);
-        if(isInfo||isSign){
-          var cred=extractCred($request.headers,$request.body);
-          if(cred){
-            var old=st[src],changed=!old||old.token!==cred.token;
-            cred.ts=Date.now();st[src]=cred;
-            if(st.disabled[src]&&st.disabled[src]<cred.ts)delete st.disabled[src];
-            $persistentStore.write(JSON.stringify(st),STORE);
-            if(changed&&globalThis.__kemoPopup!==false)(globalThis.__kemoOrigPost||$notification.post)("歪麦（"+srcName(src)+"）✅已捕获","","已存手机本地，之后每天9:10自动签到，22:00汇总。");
-          }else{$persistentStore.write(JSON.stringify(st),STORE);}
+        // 小程序没有金币签到入口：小程序请求直接忽略，不存、不弹窗、不覆盖App登录
+        if(sourceOf($request.headers)==="mini"){$done({});return;}
+        var st=loadStore();
+        var plain=bodyPlain($request.body);
+        // 真签到判定：路径是签到接口，或加密请求体里写明签到服务/行为（立即签到领走这个）
+        var isSign=/api_user_sign_in/i.test(path)||/api_user_sign_in|sign_in_v2/i.test(plain);
+        st.recentSeen="App "+path.replace(/^https?:\/\/[^\/]+/,"")+(isSign?"（真签到）":"（查询，静默）");
+        // 任意App请求只要带token就静默续新；请求体没带userId时沿用上次存的
+        var cred=extractCred($request.headers,$request.body,st.app&&st.app.userId);
+        if(cred){
+          cred.ts=Date.now();st.app=cred;
+          if(st.disabled.app&&st.disabled.app<cred.ts)delete st.disabled.app;
+          $persistentStore.write(JSON.stringify(st),STORE);
+          try{$persistentStore.write(String(Date.now()),"kemo_last_capture_歪麦");}catch(e){}
+          // 只有真签到才弹窗，且每次点立即签到领都弹（不再要求token变化）；查询静默
+          if(isSign&&globalThis.__kemoPopup!==false)(globalThis.__kemoOrigPost||$notification.post)("歪麦 ✅已捕获","","App真签到已抓到，已存手机本地，之后每天9:10自动签到，22:00汇总。");
         }else{$persistentStore.write(JSON.stringify(st),STORE);}
       }
     }catch(e){console.log("[歪麦] 抓取错误 "+e);}
@@ -213,11 +223,8 @@ function kemoParseRewardTotal(text){
   var st=loadStore();
   var prev=readJSON(RES_KEY,{})[today()];
   if(prev&&prev.ok&&arg.indexOf("force=1")===-1){console.log("[歪麦] 今天已签成功，跳过");$done({});return;}
-  var order=[];
-  if(st.lastSuccessSource)order.push(st.lastSuccessSource);
-  ["app","mini"].sort(function(a,b){return ((st[b]||{}).ts||0)-((st[a]||{}).ts||0);}).forEach(function(k){if(order.indexOf(k)===-1)order.push(k);});
-  order=order.filter(function(k){var r=st[k];return r&&r.token&&r.userId&&!(st.disabled[k]&&st.disabled[k]>r.ts);});
-  if(!order.length){saveResult(false,"还没捕获登录（App/小程序都没抓到），打开任一入口进我的页面点一次签到");$done({});return;}
+  var order=["app"].filter(function(k){var r=st[k];return r&&r.token&&r.userId&&!(st.disabled[k]&&st.disabled[k]>r.ts);});
+  if(!order.length){saveResult(false,"App还没捕获登录，打开歪麦App到我的/订单，点金币文字，再点去签到，最后点立即签到领");$done({});return;}
   var idx=0,errors=[],done=false;
   function finish(ok,msg){if(done)return;done=true;saveResult(ok,msg);console.log("[歪麦] "+(ok?"成功 ":"失败 ")+msg);$done({});}
   function tryNext(){
@@ -225,30 +232,34 @@ function kemoParseRewardTotal(text){
     var src=order[idx++],cred=st[src];
     var ts=String(Date.now()),nonce="";for(var i=0;i<16;i++)nonce+=Math.floor(Math.random()*9);
     var headers={};Object.keys(cred.headers||{}).forEach(function(k){headers[k]=cred.headers[k];});
-    if(!headerGet(headers,"application"))headers["application"]=src==="mini"?"mini":"app";
+    if(!headerGet(headers,"application"))headers["application"]="app";
     if(!headerGet(headers,"content-type"))headers["content-type"]="application/json;charset=UTF-8";
     headers["token"]=cred.token;headers["timestamp"]=ts;headers["x-fetch-ts"]=ts;headers["nonce"]=nonce;
     headers["sign"]=aesEnc(ts+nonce,SIGN_KEY);
     var body=JSON.stringify({json:aesEnc(JSON.stringify({userId:cred.userId,userBehavior:"sign_in_v2",serviceNoStr:"api_user_sign_in"}),BODY_KEY)});
     var opts={url:"https://wmapp-api.waimaimingtang.com/api/api/v2/user/api_user_sign_in",headers:headers,body:body};
     var cb=function(err,resp,data){
-      if(err){errors.push(srcName(src)+"网络错误");tryNext();return;}
+      if(err){errors.push("App网络错误");tryNext();return;}
       var status=resp&&resp.status?resp.status:0,bodyText=String(data||""),msg="",code=null;
+      var plainData="";
       try{var j=JSON.parse(bodyText);msg=j.message||j.msg||j.errMsg||"";code=j.code;
-        if(j.data&&typeof j.data==="string"){var plain=aesDec(j.data,BODY_KEY);if(plain)msg=msg||plain.slice(0,120);}
+        if(j.data&&typeof j.data==="string"){plainData=aesDec(j.data,BODY_KEY)||"";}
+        else if(j.data)plainData=JSON.stringify(j.data);
       }catch(e){}
       if(status===401||status===403||/未登录|登录过期|请重新登录|token.*(invalid|expire)/i.test(msg+" "+bodyText.slice(0,300))){
         st.disabled[src]=Date.now();$persistentStore.write(JSON.stringify(st),STORE);
-        errors.push(srcName(src)+"登录过期已停用该入口");tryNext();return;
+        errors.push("App登录过期，已停用，重新按我的/订单→金币文字→去签到→立即签到领点一次");tryNext();return;
       }
-      if(/已签到|今日已签|已经签到|重复签到/.test(msg)||((code===0||code==="0")&&/成功/.test(msg))){
-        st.lastSuccessSource=src;if(st.disabled[src])delete st.disabled[src];
+      var coinEvidence=/金币|coin|gold/i.test(plainData)&&/\d/.test(plainData);
+      if(/已签到|今日已签|已经签到|重复签到/.test(msg)||((code===0||code==="0")&&(/成功/.test(msg)||coinEvidence))){
+        if(st.disabled[src])delete st.disabled[src];
         $persistentStore.write(JSON.stringify(st),STORE);
-        finish(true,"签到成功（"+srcName(src)+"入口）"+(msg?"："+msg:""));return;
+        var extra="";try{var pd=JSON.parse(plainData||"{}");var gain=pd.coin||pd.coins||pd.goldCoin||pd.rewardCoin||pd.signCoin||"";var total=pd.totalCoin||pd.coinTotal||pd.balance||pd.total||"";if(gain)extra+=" +"+gain+"金币";if(total)extra+="，金币"+total;}catch(e){}
+        finish(true,"App签到成功"+extra+(msg&&!/成功/.test(msg)?"："+msg:""));return;
       }
-      errors.push(srcName(src)+"没看到到账证据："+(msg||("HTTP "+status)).slice(0,60));tryNext();
+      errors.push("App没看到金币到账证据："+(msg||("HTTP "+status)).slice(0,60));tryNext();
     };
-    try{$httpClient.post(opts,cb);}catch(e){errors.push(srcName(src)+"请求异常");tryNext();}
+    try{$httpClient.post(opts,cb);}catch(e){errors.push("App请求异常");tryNext();}
   }
   tryNext();
 })();
