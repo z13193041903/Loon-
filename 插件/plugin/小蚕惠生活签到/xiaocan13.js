@@ -21,7 +21,9 @@
     var age=last?Math.round((Date.now()-last)/3600000*10)/10:null;
     var res="";try{var all=JSON.parse($persistentStore.read("kemo_signin_results_v1")||"{}");var r=(all[today()]||{})[s.plugin];if(r)res=r.ok?"今天已签到":("今天没成功："+(r.msg||"")); }catch(e){}
     var health=!last?"❌ 还没捕获，打开一次小程序":(age>168?"⚠️ 7天没打开，不影响签到，顺手打开一次小程序更稳":"✅ 正常");
-    var body=(last?("最近捕获："+age+"小时前"):"最近捕获：无")+"\n健康："+health+(res?"\n"+res:"");
+    var caps={};try{caps=JSON.parse($persistentStore.read("kemo_xiaocan_cap_v2")||"{}");}catch(e){}
+    function capLine(label,key){var c=caps[key];if(!c)return label+"：❌还没抓到真接口";var t=c.time?new Date(c.time):null;var when=t&&!isNaN(t)?((t.getMonth()+1)+"月"+t.getDate()+"日 "+(t.getHours()<10?"0":"")+t.getHours()+":"+(t.getMinutes()<10?"0":"")+t.getMinutes()):"时间未知";return label+"："+(c.query?"⚠️只有查询接口（不算捕获）":"✅已捕获真接口")+"，"+when;}
+    var body=(last?("最近打开/捕获："+age+"小时前"):"最近打开/捕获：无")+"\n"+capLine("签到","sign")+"\n"+capLine("大牌券","coupon")+"\n"+capLine("元宝","yuanbao")+"\n健康："+health+(res?"\n"+res:"")+"\n弹窗开关关着时抓到不弹，看这里确认；想看弹窗请打开弹窗提醒再点一次签到/领取。";
     try{$notification.post(s.plugin+" 登录检查","",body);}catch(e){}
     // 阻止后面的签到逻辑重复运行
     try{globalThis.__kemoCheckDone=true;}catch(e){}
@@ -127,8 +129,8 @@ function kemoParseRewardTotal(text){
   function category(url,body){
     var u=String(url||"").toLowerCase(), b=String(body||"");
     if(/yuanbao|ingot|goldbean|元宝/.test(u))return "yuanbao";
-    if(/dapai|coupon|bigbrand|大牌|畅享/.test(u))return "coupon";
-    if(/sign|checkin|check-in|签到/.test(u))return "sign";
+    if(/sign|checkin|check-in|attendance|签到/.test(u))return "sign";
+    if(/dapai|coupon|bigbrand|svip|大牌|畅享/.test(u))return "coupon";
     if(/元宝/.test(b))return "yuanbao";
     if(/大牌|畅享/.test(b))return "coupon";
     if(/签到/.test(b))return "sign";
@@ -210,7 +212,9 @@ function kemoParseRewardTotal(text){
         // 作者：KEMO
         if(isMini){
           var caps=readJSON(CAP_KEY,{});
-          var isQuery=/query|list|info|detail|get[A-Z]|\/get(\/|\?|$)/i.test(url)&&!/claim|receive/i.test(url);
+          var _method=($request.method||"GET").toUpperCase();
+          var _isAction=/sign|checkin|check-in|attendance|claim|receive|redeem|coupon|dapai|yuanbao|ingot|签到|大牌|元宝|领取/i.test(url+" "+body);
+          var isQuery=!_isAction&&_method!=="POST"&&/query|list|info|detail|\/get(\/|\?|$)/i.test(url);
           var oldCap=caps[cat];
           if(!(isQuery&&oldCap&&!oldCap.query))caps[cat]={url:url,method:($request.method||"GET").toUpperCase(),headers:hdrs,body:body,time:new Date().toISOString(),query:!!isQuery};
           writeJSON(CAP_KEY,caps);try{$persistentStore.write(String(Date.now()),"kemo_last_capture_小蚕");}catch(e){}
