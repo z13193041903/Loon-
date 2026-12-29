@@ -23,7 +23,9 @@
     var health=!last?"❌ 还没捕获，打开一次小程序":(age>168?"⚠️ 7天没打开，不影响签到，顺手打开一次小程序更稳":"✅ 正常");
     var caps={};try{caps=JSON.parse($persistentStore.read("kemo_xiaocan_cap_v2")||"{}");}catch(e){}
     function capLine(label,key){var c=caps[key];if(!c)return label+"：❌还没抓到真接口";var t=c.time?new Date(c.time):null;var when=t&&!isNaN(t)?((t.getMonth()+1)+"月"+t.getDate()+"日 "+(t.getHours()<10?"0":"")+t.getHours()+":"+(t.getMinutes()<10?"0":"")+t.getMinutes()):"时间未知";return label+"："+(c.query?"⚠️只有查询接口（不算捕获）":"✅已捕获真接口")+"，"+when;}
-    var body=(last?("最近打开/捕获："+age+"小时前"):"最近打开/捕获：无")+"\n"+capLine("签到","sign")+"\n"+capLine("大牌券","coupon")+"\n"+capLine("元宝","yuanbao")+"\n健康："+health+(res?"\n"+res:"")+"\n弹窗开关关着时抓到不弹，看这里确认；想看弹窗请打开弹窗提醒再点一次签到/领取。";
+    var seen=[];try{seen=JSON.parse($persistentStore.read("kemo_xiaocan_seen_v1")||"[]");}catch(e){}
+    var seenTxt=seen.slice(0,5).map(function(x){return x.m+" "+x.h+x.p+" ["+x.c+(x.q?"/查询":"")+"]";}).join("\n");
+    var body=(last?("最近打开/捕获："+age+"小时前"):"最近打开/捕获：无")+"\n"+capLine("签到","sign")+"\n"+capLine("大牌券","coupon")+"\n"+capLine("元宝","yuanbao")+"\n健康："+health+(res?"\n"+res:"")+(seenTxt?"\n最近见到的接口：\n"+seenTxt:"\n最近见到的接口：无（真接口没进捕获）")+"\n弹窗开关关着时抓到不弹，看这里确认；想看弹窗请打开弹窗提醒再点一次签到/领取。";
     try{$notification.post(s.plugin+" 登录检查","",body);}catch(e){}
     // 阻止后面的签到逻辑重复运行
     try{globalThis.__kemoCheckDone=true;}catch(e){}
@@ -125,7 +127,7 @@ function kemoParseRewardTotal(text){
   function today(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
   function readJSON(k,def){try{var v=$persistentStore.read(k);return v?JSON.parse(v):def;}catch(e){return def;}}
   function writeJSON(k,v){try{$persistentStore.write(JSON.stringify(v),k);}catch(e){}}
-  function isExcluded(s){return /\/log(\?|\/|$)|favicon\.ico|\/(report|track|stat|collect)(\?|\/|$)/i.test(s||"");}
+  function isExcluded(s){return /sensorsdata|analytics|\/sa(\?|$)|\/log(\?|\/|$)|favicon\.ico|\/(report|track|stat|collect)(\?|\/|$)/i.test(s||"");}
   function category(url,body){
     var u=String(url||"").toLowerCase(), b=String(body||"");
     if(/yuanbao|ingot|goldbean|元宝/.test(u))return "yuanbao";
@@ -218,6 +220,7 @@ function kemoParseRewardTotal(text){
           var oldCap=caps[cat];
           if(!(isQuery&&oldCap&&!oldCap.query))caps[cat]={url:url,method:($request.method||"GET").toUpperCase(),headers:hdrs,body:body,time:new Date().toISOString(),query:!!isQuery};
           writeJSON(CAP_KEY,caps);try{$persistentStore.write(String(Date.now()),"kemo_last_capture_小蚕");}catch(e){}
+          try{var _seen=readJSON("kemo_xiaocan_seen_v1",[]);var _m=url.match(/^https:\/\/([^\/\?]+)([^\?]*)/);_seen.unshift({t:new Date().toISOString(),h:_m?_m[1]:"",p:_m?_m[2]:"",m:_method,c:cat,q:!!isQuery});writeJSON("kemo_xiaocan_seen_v1",_seen.slice(0,20));}catch(e){}
           console.log("[小蚕] 已捕获 "+cat);
           var popupOn=true;
           try{
@@ -226,7 +229,7 @@ function kemoParseRewardTotal(text){
             if(a&&typeof a==="object"&&a.popup!==undefined)popupOn=!(a.popup===false||a.popup==="false"||a.popup===0||a.popup==="0");
             else if(typeof a==="string"){var m=a.match(/(?:^|&)popup=([^&]*)/);if(m)popupOn=!(decodeURIComponent(m[1])==="false"||decodeURIComponent(m[1])==="0");else if(/^\[\s*(false|"false"|0)\b/.test(a))popupOn=false;}
           }catch(e){}
-          if(popupOn&&cat&&cat!=="other"&&!isQuery){
+          if(popupOn&&cat&&!isQuery&&(_method==="POST"||cat!=="other")){
             try{$notification.post("小蚕"+LABEL[cat]+" ✅已捕获","","");}catch(e){}
           }
         }
