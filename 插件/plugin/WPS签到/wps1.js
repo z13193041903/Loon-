@@ -33,7 +33,7 @@ function kemoRecord(ok, reward, msg) {
     var key = "kemo_signin_results_v1", all = {};
     try { all = JSON.parse(store(key) || "{}"); } catch (e) {}
     var ds = todayStr(); if (!all[ds]) all[ds] = {};
-    all[ds]["WPS"] = { ok: !!ok, reward: reward || "", total: "", msg: String(msg || "").slice(0, 160), expired: /过期|失效|未登录|重新打开|未抓取|缺少/.test(String(msg || "")) };
+    all[ds]["WPS"] = { ok: !!ok, reward: reward || "", total: "", msg: String(msg || "").slice(0, 160), expired: /登录过期|未登录|请登录|登录失效/.test(String(msg || "")) };
     save(key, JSON.stringify(all));
   } catch (e) {}
 }
@@ -50,9 +50,9 @@ function handleCapture() {
   save("kemo_wps_sid", sid);
   save("kemo_last_capture_WPS", String(Date.now()));
   var lastPop = parseInt(store("kemo_capture_popup_WPS") || "0", 10) || 0;
-  if (Date.now() - lastPop > 5000) {
+  if (old !== sid && Date.now() - lastPop > 5000) {
     save("kemo_capture_popup_WPS", String(Date.now()));
-    notify("WPS ✅已捕获", old && old !== sid ? "登录已续新" : "");
+    notify("WPS ✅已捕获", old ? "登录已续新" : "");
   }
   $done({});
 }
@@ -188,9 +188,9 @@ async function runOnce() {
   if (!curSid) throw new Error("未抓取登录，打开WPS进活动页一次");
   // 健康检查：久未续新提醒一次（不拦签到，sid通常长期有效）
   var lastCap = parseInt(store("kemo_last_capture_WPS") || "0", 10) || 0;
-  if (lastCap && Date.now() - lastCap > 72 * 3600 * 1000 && store("kemo_health_WPS") !== todayStr()) {
+  if (lastCap && Date.now() - lastCap > 168 * 3600 * 1000 && store("kemo_health_WPS") !== todayStr()) {
     save("kemo_health_WPS", todayStr());
-    notify("⚠️ WPS 登录久未续新", "打开一次WPS进活动页续新");
+    notify("⚠️ WPS 7天没打开", "不影响签到，顺手打开一次WPS进活动页更稳");
   }
   var uid = await loginUid();
   var results = [];

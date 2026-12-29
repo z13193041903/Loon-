@@ -10,7 +10,7 @@ const _popup = !(typeof $argument !== "undefined" && String($argument).indexOf("
 if (typeof $argument !== "undefined" && String($argument).indexOf("mode=check") > -1) {
   const _lc = parseInt($persistentStore.read("kemo_last_capture_荣威") || "0", 10) || 0;
   const _age = _lc ? Math.round((Date.now() - _lc) / 360000) / 10 : null;
-  const _health = !_lc ? "❌ 还没捕获，打开一次App" : (_age > 72 ? "⚠️ 久未续新，打开一次App" : "✅ 正常");
+  const _health = !_lc ? "❌ 还没捕获，打开一次App" : (_age > 168 ? "⚠️ 7天没打开，不影响签到，顺手打开一次App更稳" : "✅ 正常");
   $.notify("荣威 登录检查", "", (_lc ? "最近捕获：" + _age + "小时前" : "最近捕获：无") + "\n健康：" + _health);
   $.done({});
 } else {
@@ -30,7 +30,8 @@ if (token && userid) {
     if (_popup) $.notify("荣威 ✅已捕获", "", "");
   }
 } else {
-  if (_popup) $.notify("荣威 ❌未捕获", "", "");
+  // 查询类请求没带token时静默续新，不弹窗吓人
+  console.log("本次请求未带token，静默跳过");
 }
 
 try { $persistentStore.write(String(Date.now()), "kemo_last_capture_荣威"); } catch (e) {}

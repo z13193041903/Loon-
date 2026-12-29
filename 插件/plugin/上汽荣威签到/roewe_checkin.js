@@ -137,6 +137,9 @@ async function doCheckin(acc, index, total) {
   if (!status) {
     return `${who} ❌ 网络请求失败（已重试${MAX_RETRY}次）`;
   }
+  if (String(status.resultCode) === "90040011" || /活动已结束|黑名单/.test(String(status.errMsg || status.message || ""))) {
+    return `${who} ❌ 签到活动已结束/黑名单限制（90040011），已暂停重试，手动在App签一次确认`;
+  }
   if (status.resultCode !== 200) {
     return `${who} ⚠️ Token已失效，请开启捕获开关重新获取`;
   }
@@ -151,6 +154,7 @@ async function doCheckin(acc, index, total) {
   }
 
   let gained = 0;
+  let blockedMsg = "";
   const msgs = [];
   for (let i = done; i < MAX_VIDEO; i++) {
     const r = await post(acc, "/videoSignIn");
@@ -159,6 +163,9 @@ async function doCheckin(acc, index, total) {
       gained += Number(r.data) || 0;
       msgs.push(`第${i + 1}次+${r.data}`);
     } else {
+      if (r && (String(r.resultCode) === "90040011" || /活动已结束|黑名单/.test(String(r.errMsg || r.message || "")))) {
+        blockedMsg = "签到活动已结束/黑名单限制（90040011），已暂停重试，手动在App签一次确认";
+      }
       break;
     }
   }
@@ -166,6 +173,7 @@ async function doCheckin(acc, index, total) {
   if (gained > 0) {
     return `${who} 🎬 签到成功 +${gained}积分${streakText}\n${msgs.join("，")}`;
   }
+  if (blockedMsg) return `${who} ❌ ${blockedMsg}${streakText}`;
   return `${who} ❌ 签到未确认到账（积分+0，不能算成功）${streakText}`;
 }
 
@@ -191,7 +199,7 @@ async function doCheckin(acc, index, total) {
   }
   const ok = results.length > 0 && results.every((r) => r.includes("✅") || r.includes("🎬"));
   const gained = results.join(" ").match(/\+(\d+)积分/);
-  recordSummary(ok, ok ? ("已签到" + (gained ? " +" + gained[1] : "")) : results.join("；").slice(0, 60), results.some((r) => r.includes("Token已失效")));
+  recordSummary(ok, ok ? ("已签到" + (gained ? " +" + gained[1] : "")) : results.join("；").slice(0, 120), results.some((r) => r.includes("Token已失效")));
   notify("荣威签到", ok ? "今日完成 ✅" : "签到未成功 ❌", results.join("\n"));
   $.done();
 })();

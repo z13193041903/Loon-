@@ -5,7 +5,8 @@
   var all={};try{all=JSON.parse($persistentStore.read("kemo_signin_results_v1")||"{}");}catch(e){}
   var today=all[ds]||{};
   var okLines=[],badLines=[],urgentLines=[],okShort=[],badShort=[],okCount=0,total=0;
-  function shortReason(n,r){if(!r)return "未运行";if(r.expired)return "登录过期";var m=String(r.msg||"没成功");if(/任务未完成|分享任/.test(m))return "任务未完";if(/还没抓到|未抓|没抓/.test(m))return "未抓取";if(/未确认到账|积分\+0/.test(m))return "未到账";if(/未成功|没成功/.test(m))return "未成功";if(/登录过期/.test(m))return "登录过期";return m.replace(/\s+/g,"").slice(0,8);}
+  function isNoCap(r){return /还没抓到|还没捕获|未抓取|没抓到|还没抓取/.test(String((r&&r.msg)||""));}
+  function shortReason(n,r){if(!r)return "未运行";if(isNoCap(r))return "未抓取";if(r.expired)return "登录过期";var m=String(r.msg||"没成功");if(/任务未完成|分享任/.test(m))return "任务未完";if(/90040011|活动已结束|黑名单/.test(m))return "活动结束";if(/人机|账户异常/.test(m))return "人机校验";if(/未确认到账|积分\+0/.test(m))return "未到账";if(/未成功|没成功/.test(m))return "未成功";if(/登录过期/.test(m))return "登录过期";return m.replace(/\s+/g,"").slice(0,8);}
   names.forEach(function(n){
     var r=today[n];
     total++;
@@ -14,9 +15,10 @@
       else{badLines.push("❌ "+n+"\u3000今天没运行（没结果，检查插件是否启用/刷新）");badShort.push(n+shortReason(n,r));}
       return;
     }
-    if(r.ok){okCount++;var rw=String(r.reward||"").slice(0,160);var line;if(rw.indexOf("；")>=0)line="✅ "+n+"\u3000"+rw;else{line="✅ "+n+"\u3000已签到";var m=rw.match(/[\d.]+/);if(m&&Number(m[0])>0)line+="\u3000+"+m[0];}okLines.push(line);var sm=rw.match(/[\d.]+/);okShort.push(n+(rw.indexOf("；")<0&&sm&&Number(sm[0])>0?"+"+sm[0]:""));}
+    if(r.ok){okCount++;var rw=String(r.reward||"").slice(0,160);var taskNote=/任务未完成/.test(String(r.msg||""));var line;if(rw.indexOf("；")>=0)line="✅ "+n+"\u3000"+rw;else{line="✅ "+n+"\u3000已签到";var m=rw.match(/[\d.]+/);if(m&&Number(m[0])>0)line+="\u3000+"+m[0];}if(taskNote)line+="（任务未完）";okLines.push(line);var sm=rw.match(/[\d.]+/);okShort.push(n+(rw.indexOf("；")<0&&sm&&Number(sm[0])>0?"+"+sm[0]:"")+(taskNote?"任务未完":""));}
     else if(n==="特来电")urgentLines.push("🚨【特来电漏签风险】特来电\u3000没签成功："+(String(r.msg||"没成功").slice(0,60))+"，赶紧手动打卡，别断365天");
-    else if(r.expired){badShort.push(n+shortReason(n,r));badLines.push("⚠️ "+n+"\u3000登录过期，打开一次"+(n==="歪麦"||n==="小蚕"||n==="拼多多打卡"?"APP":"小程序")+"点一次");}
+    else if(isNoCap(r)){badShort.push(n+shortReason(n,r));badLines.push("⚠️ "+n+"\u3000还没抓到签到接口，打开一次"+(n==="拼多多打卡"?"APP":"小程序")+"点一次签到/领取抓取（只打开页面不算）");}
+    else if(r.expired){badShort.push(n+shortReason(n,r));badLines.push("⚠️ "+n+"\u3000登录过期，打开一次"+(n==="拼多多打卡"?"APP":"小程序")+"点一次");}
     else{badShort.push(n+shortReason(n,r));badLines.push("❌ "+n+"\u3000"+(String(r.msg||"没成功").slice(0,40)));}
   });
   total=names.length;

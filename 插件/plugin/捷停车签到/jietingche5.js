@@ -162,7 +162,6 @@ function mbrPost(acc, path, extra) {
 function capture() {
   try{$persistentStore.write(String(Date.now()),"kemo_last_capture_捷停车");}catch(e){}
   var _popup=!(typeof $argument!=="undefined"&&String($argument).indexOf("popup=false")>-1);
-  try{var _pk="kemo_capture_popup_捷停车";var _last=parseInt($persistentStore.read(_pk)||"0",10)||0;if(Date.now()-_last>5000){$persistentStore.write(String(Date.now()),_pk);if(_popup)$notification.post("捷停车 ✅已捕获","","");}}catch(e){}
   let acc = loadAcc();
   try {
     let body = {};
@@ -203,6 +202,9 @@ function capture() {
       acc.needRecapture = false;
       acc.welcomed = true;
       saveAcc(acc);
+      if (_popup && (firstTime || recapture || acc.token !== _prevToken)) {
+        try{var _pk="kemo_capture_popup_捷停车";var _last=parseInt($persistentStore.read(_pk)||"0",10)||0;if(Date.now()-_last>5000){$persistentStore.write(String(Date.now()),_pk);$notification.post("捷停车 ✅已捕获","","");}}catch(e){}
+      }
       if (firstTime) {
         log("登录信息首次保存成功");
       } else if (recapture) {
@@ -245,6 +247,7 @@ function getArgs() {
   return a;
 }
 
+function isRiskErr(s){return /人机|账户异常|账号异常|验证码|captcha|风控|安全校验/i.test(String(s||""));}
 // ---------- 模式二:每日签到(带重试与防漏签) ----------
 async function runDaily() {
   const args = getArgs();
@@ -262,7 +265,7 @@ async function runDaily() {
 
   if (!acc.token) {
     notify("还没抓到登录信息 ⚠️", "请先微信打开捷停车小程序，进停车币中心点一次一键领取，插件会自动保存。");
-    recordSummaryJtc(false, "还没捕获登录，打开一次小程序", true);
+    recordSummaryJtc(false, "还没抓到签到接口，打开一次小程序点一次一键领取", false);
     return $done();
   }
   if (!acc.userId) acc.userId = userIdFromToken(acc.token);
@@ -315,6 +318,7 @@ async function runDaily() {
         } else { lastErr = (rc && rc.message) || "领取接口失败"; }
       } else { lastErr = (sq && sq.message) || "签到查询失败"; }
     } catch (e) { lastErr = String(e); }
+    if (!signed && isRiskErr(lastErr)) { log("人机/账户异常，不重试: " + lastErr); break; }
     if (!signed && attempt < args.retry) { log("签到第" + attempt + "次未成功(" + lastErr + ")，5秒后重试"); await sleep(5000); }
   }
   if (signed) {
@@ -322,7 +326,7 @@ async function runDaily() {
     if (signInfo && typeof signInfo.gained !== "undefined") lines.push("✅ 签到成功 +" + signInfo.gained + "币（连签第 " + (signInfo.continueDays || "?") + " 天）");
     else lines.push("✅ 今日已签到（连签第 " + ((signInfo && signInfo.continueDays) || "?") + " 天）");
   } else {
-    lines.push("❌ 签到失败（已重试 " + args.retry + " 次）：" + lastErr);
+    lines.push(isRiskErr(lastErr) ? "❌ 签到失败（人机/账户异常，已暂停重试，今天只提醒一次，手动过一次人机校验）：" + lastErr : "❌ 签到失败（已重试 " + args.retry + " 次）：" + lastErr);
   }
 
   // 3) 任务列表
@@ -398,7 +402,7 @@ async function runDaily() {
   // 5) 通知策略:成功每天只报一次;失败(未签到)每天只提醒一次;手动测试必报
   if (!signed) {
     if (!state.failNotified || args.manual) {
-      notify("签到未成功 ❌", lines.join("\n") + "\n今天后面的检查还会自动重试。");
+      notify("签到未成功 ❌", lines.join("\n") + (isRiskErr(lastErr) ? "\n已暂停重试，手动过一次人机校验后再等明天。" : "\n今天后面的检查还会自动重试。"));
       state.failNotified = true; saveState(state);
     } else log("失败提醒今天已发过，静默");
   } else if (args.manual || !state.successNotified) {
@@ -407,7 +411,7 @@ async function runDaily() {
   } else {
     log("今天已汇报过且已签到，本次检查静默");
   }
-  recordSummaryJtc(!!signed, signed ? ("已签到" + (totalGain ? " +" + totalGain : "")) : "签到未成功，后面检查还会重试", !!tokenDead);
+  recordSummaryJtc(!!signed, signed ? ("已签到" + (totalGain ? " +" + totalGain : "")) : (isRiskErr(lastErr) ? "人机/账户异常，已暂停重试，手动过一次人机校验：" + lastErr : "签到未成功，后面检查还会重试"), !!tokenDead);
   $done();
 }
 
@@ -444,7 +448,7 @@ async function runDailyWx(args, state, accAll) {
   try { show = await wxPost(acc, "/member-core-gateway/integral/v2/show/query", { h5Source: "WX_XCX_JTC", reqVersion: "V2.0" }); } catch (e) { lastErr = String(e); }
   if (!show || !show.success || !show.data || !show.data.infoArea) {
     const msg = (show && (show.message || show.msg)) || lastErr || "小程序登录失效";
-    notify("小程序登录失效 ⚠️", "打开微信捷停车小程序，进停车币中心点一次一键领取即可恢复。\n原因：" + msg);
+    if (!state.failNotified || args.manual) { notify("小程序登录失效 ⚠️", "打开微信捷停车小程序，进停车币中心点一次一键领取即可恢复。\n原因：" + msg); state.failNotified = true; saveState(state); }
     recordSummaryJtc(false, "小程序登录失效，打开一次小程序", true);
     return $done();
   }
@@ -472,13 +476,14 @@ async function runDailyWx(args, state, accAll) {
         else if (/已领取|已签到|今日已|重复/.test((rc && (rc.message || rc.msg)) || "")) { signed = true; lines.push("✅ 今日已签到（小程序）"); }
         else lastErr = (rc && (rc.message || rc.msg)) || "签到领取失败";
       } catch (e) { lastErr = String(e); }
+      if (!signed && isRiskErr(lastErr)) { log("人机/账户异常，不重试: " + lastErr); break; }
       if (!signed && attempt < args.retry) await sleep(3000);
     }
-    if (!signed) lines.push("❌ 签到失败（已重试 " + args.retry + " 次）：" + lastErr);
+    if (!signed) lines.push(isRiskErr(lastErr) ? "❌ 签到失败（人机/账户异常，已暂停重试，今天只提醒一次，手动过一次人机校验）：" + lastErr : "❌ 签到失败（已重试 " + args.retry + " 次）：" + lastErr);
   }
   if (signed) progressDone += 1;
-  // 报名/一键类奖励:有可领才领
-  try {
+  // 报名/一键类奖励:有可领才领（人机/账户异常时全部暂停，避免越试越像机器人）
+  if (!isRiskErr(lastErr)) try {
     const chk = await wxPost(acc, "/member-core-gateway/integral/v2/task-register/check-receive", { platformType: "WX_XCX_JTC" });
     const d = chk && chk.success && chk.data;
     if (d && d.checkTag && d.taskNo) {
@@ -489,7 +494,7 @@ async function runDailyWx(args, state, accAll) {
   } catch (e) { log("一键奖励检查出错: " + e); }
   // 任务列表:所有可领的一并领取(=停车币中心一键领取),浏览任务按开关做
   let tasks = [];
-  try {
+  if (!isRiskErr(lastErr)) try {
     const tq = await wxPost(acc, "/member-core-gateway/integral/v2/task/query-new", { platformType: "WX_XCX_JTC", osType: "IOS", reqVersion: "V2.0" });
     if (tq && tq.success && Array.isArray(tq.data)) tasks = tq.data;
   } catch (e) { log("小程序任务查询出错: " + e); }
@@ -531,12 +536,12 @@ async function runDailyWx(args, state, accAll) {
   lines.push("📊 今日任务进度 " + progressDone + "/" + progressTotal);
   log(lines.join("\n"));
   if (!signed) {
-    if (!state.failNotified || args.manual) { notify("签到未成功 ❌", lines.join("\n") + "\n今天后面的检查还会自动重试。"); state.failNotified = true; saveState(state); }
+    if (!state.failNotified || args.manual) { notify("签到未成功 ❌", lines.join("\n") + (isRiskErr(lastErr) ? "\n已暂停重试，手动过一次人机校验后再等明天。" : "\n今天后面的检查还会自动重试。")); state.failNotified = true; saveState(state); }
   } else if (args.manual || !state.successNotified) {
     if (args.notify || args.manual) notify("今日完成 ✅", lines.join("\n"));
     state.successNotified = true; saveState(state);
   }
-  recordSummaryJtc(!!signed, signed ? ("小程序已签到" + (totalGain ? " +" + totalGain : "")) : "签到未成功，后面检查还会重试", false);
+  recordSummaryJtc(!!signed, signed ? ("小程序已签到" + (totalGain ? " +" + totalGain : "")) : (isRiskErr(lastErr) ? "人机/账户异常，已暂停重试，手动过一次人机校验：" + lastErr : "签到未成功，后面检查还会重试"), false);
   $done();
 }
 
@@ -558,7 +563,7 @@ if (typeof $request !== "undefined") {
 } else if (typeof $argument !== "undefined" && String($argument).indexOf("mode=check") > -1) {
   var _lc = 0; try { _lc = parseInt($persistentStore.read("kemo_last_capture_捷停车") || "0", 10) || 0; } catch (e) {}
   var _age = _lc ? Math.round((Date.now() - _lc) / 360000) / 10 : null;
-  var _health = !_lc ? "❌ 还没捕获，打开一次小程序" : (_age > 72 ? "⚠️ 久未续新，打开一次小程序" : "✅ 正常");
+  var _health = !_lc ? "❌ 还没捕获，打开一次小程序" : (_age > 168 ? "⚠️ 7天没打开，不影响签到，顺手打开一次小程序更稳" : "✅ 正常");
   $notification.post("捷停车 登录检查", "", (_lc ? "最近捕获：" + _age + "小时前" : "最近捕获：无") + "\n健康：" + _health);
   $done({});
 } else {

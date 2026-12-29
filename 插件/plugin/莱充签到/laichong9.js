@@ -6,13 +6,14 @@
     raw.split("&").forEach(function(p){var i=p.indexOf("=");if(i>0){var k=p.slice(0,i),v=decodeURIComponent(p.slice(i+1));if(k==="retry")s.retry=Math.max(0,Math.min(5,parseInt(v,10)||0));if(k==="expireNotify")s.expireNotify=!(v==="false"||v==="0");if(k==="precheck")s.precheck=Math.max(0,Math.min(180,parseInt(v,10)||0));if(k==="plugin")s.plugin=v;if(k==="mode")s.mode=v;if(k==="popup")s.popup=!(v==="false"||v==="0");}});
   }catch(e){}
   function today(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
-  var _origPost=null;try{if(typeof $notification!=="undefined"&&$notification.post){_origPost=$notification.post.bind($notification);if(typeof $request!=="undefined"){$notification.post=function(){return;};}}}catch(e){}
+  var _origPost=null;try{if(typeof $notification!=="undefined"&&$notification.post){_origPost=$notification.post.bind($notification);try{globalThis.__kemoOrigPost=_origPost;globalThis.__kemoPopup=s.popup;}catch(e2){}if(typeof $request!=="undefined"){$notification.post=function(){return;};}}}catch(e){}
   // 记录最近一次打开/抓取时间（自动续新证据）
   try{
     if(typeof $request!=="undefined"&&$request&&$request.url&&typeof $persistentStore!=="undefined"){
       $persistentStore.write(String(Date.now()),"kemo_last_capture_"+s.plugin);
       var _pk="kemo_capture_popup_"+s.plugin;var _last=parseInt($persistentStore.read(_pk)||"0",10)||0;
-      if(s.plugin!=="签到"&&Date.now()-_last>5000){$persistentStore.write(String(Date.now()),_pk);if(s.popup&&_origPost){try{_origPost(s.plugin+" ✅已捕获","","");}catch(e){}}}
+      var _u=String($request.url||"");var _focusCap=/^(歪麦|美团返返|笔笔省|小蚕)$/.test(s.plugin);var _signLike=/sign|checkin|check-in|claim|receive|redeem|coupon|attendance|clock/i.test(_u);var _queryLike=/query|list|info|detail|history|balance|profile/i.test(_u)&&!_signLike;
+      if(!_focusCap&&!_queryLike&&s.plugin!=="签到"&&Date.now()-_last>5000){$persistentStore.write(String(Date.now()),_pk);if(s.popup&&_origPost){try{_origPost(s.plugin+" ✅已捕获","","");}catch(e){}}}
     }
   }catch(e){}
   // 立即检查：插件脚本里点运行按钮，只报告状态不签到
@@ -20,7 +21,7 @@
     var last=0;try{last=parseInt($persistentStore.read("kemo_last_capture_"+s.plugin)||"0",10)||0;}catch(e){}
     var age=last?Math.round((Date.now()-last)/3600000*10)/10:null;
     var res="";try{var all=JSON.parse($persistentStore.read("kemo_signin_results_v1")||"{}");var r=(all[today()]||{})[s.plugin];if(r)res=r.ok?"今天已签到":("今天没成功："+(r.msg||"")); }catch(e){}
-    var health=!last?"❌ 还没捕获，打开一次App":(age>72?"⚠️ 久未续新，打开一次App":"✅ 正常");
+    var health=!last?"❌ 还没捕获，打开一次App":(age>168?"⚠️ 7天没打开，不影响签到，顺手打开一次App更稳":"✅ 正常");
     var body=(last?("最近捕获："+age+"小时前"):"最近捕获：无")+"\n健康："+health+(res?"\n"+res:"");
     try{$notification.post(s.plugin+" 登录检查","",body);}catch(e){}
     // 阻止后面的签到逻辑重复运行
@@ -31,9 +32,9 @@
   try{
     if(typeof $request==="undefined"&&s.mode!=="check"&&s.expireNotify&&typeof $persistentStore!=="undefined"){
       var _lastCap=parseInt($persistentStore.read("kemo_last_capture_"+s.plugin)||"0",10)||0;
-      if(!_lastCap||Date.now()-_lastCap>72*3600000){
+      if(!_lastCap||Date.now()-_lastCap>168*3600000){
         var _hk="kemo_health_notified_"+s.plugin;
-        if($persistentStore.read(_hk)!==today()){$persistentStore.write(today(),_hk);$notification.post("⚠️ "+s.plugin+" 登录久未续新","","打开一次App即可续新");}
+        if($persistentStore.read(_hk)!==today()){$persistentStore.write(today(),_hk);$notification.post("⚠️ "+s.plugin+" 7天没打开","","不影响签到，顺手打开一次App更稳");}
       }
     }
   }catch(e){}
@@ -111,7 +112,7 @@ function kemoSaveResult(name,ok,reward,total,msg){
     var d=new Date();var ds=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
     if(!all[ds])all[ds]={};
     var old=all[ds][name]||{};
-    all[ds][name]={ok:!!ok,reward:(reward!==null&&reward!==undefined&&reward!=="")?reward:(old.reward||""),total:(total!==null&&total!==undefined&&total!=="")?total:(old.total||""),msg:String(msg||old.msg||""),expired:/过期|失效|未登录|重新打开|还没抓取/.test(String(msg||""))};
+    all[ds][name]={ok:!!ok,reward:(reward!==null&&reward!==undefined&&reward!=="")?reward:(old.reward||""),total:(total!==null&&total!==undefined&&total!=="")?total:(old.total||""),msg:String(msg||old.msg||""),expired:/登录过期|未登录|请登录|登录失效/.test(String(msg||""))};
     var ks=Object.keys(all).sort();while(ks.length>7){delete all[ks.shift()];}
     $persistentStore.write(JSON.stringify(all),key);
   }catch(e){}
@@ -135,7 +136,7 @@ function kemoParseRewardTotal(text){
     var key="kemo_notify_queue";
     var q=[]; try{ q=JSON.parse($persistentStore.read(key)||"[]"); }catch(e){}
     q.push({t:t||"",s:s||"",b:b||"",d:new Date().toDateString()});
-    var _txt=(s||"")+" "+(b||"");var _signOk=/签到：今日已完成/.test(_txt)||/签到：成功/.test(_txt);var _taskBad=/需要关注/.test(s||"")||/(视频任务|分享任务)：[^\n]*(失败|未|错误)/.test(_txt)||/：\d+\/\d+（本轮/.test(_txt)&&/需要关注/.test(s||"");var _ok=_signOk&&!_taskBad;var _rt=kemoParseRewardTotal(_txt);kemoSaveResult("莱充",_ok,_rt.reward,_rt.total,_ok?"":(_signOk?"签到成功但任务未完成：":"")+String(b||s||"").slice(0,80));
+    var _txt=(s||"")+" "+(b||"");var _signOk=/签到：今日已完成/.test(_txt)||/签到：成功/.test(_txt);var _taskBad=/需要关注/.test(s||"")||/(视频任务|分享任务)：[^\n]*(失败|未|错误)/.test(_txt)||/：\d+\/\d+（本轮/.test(_txt)&&/需要关注/.test(s||"");var _ok=_signOk; // 签到成功就算成功，任务未完只备注不判失败var _rt=kemoParseRewardTotal(_txt);kemoSaveResult("莱充",_ok,_rt.reward,_rt.total,_signOk&&_taskBad?"签到成功，任务未完成："+String(b||s||"").slice(0,80):(_ok?"":String(b||s||"").slice(0,80)));
     $persistentStore.write(JSON.stringify(q.slice(-30)),key);
   };
 }
