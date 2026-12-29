@@ -1,5 +1,5 @@
 #!name = 美团返返签到
-#!desc = 用法：下拉刷新原插件，不要删了重装、不要复制链接重加。打开美团返返福利页点一次签到，看到获取成功即可。每天9:00自动签，14:00补签，白天不弹窗，22:00汇总。注意：7天内有1单返现到账才能领；美团域名已强制直连防风控；打开福利页点签到续新；失败会写服务端原话。 捕获登录保持开（静默续新防过期），抓到后关「弹窗提醒」就不弹，别关捕获。设置里可改：捕获登录、弹窗提醒、失败重试、提前检查、过期提醒、补签和定时；点脚本里「立即检查登录」看最近抓取。
+#!desc = 用法：下拉刷新原插件，不要删了重装、不要复制链接重加。打开美团返返小程序→底部福利→点签到，看到已捕获即可。只抓真签到接口、只读快速放行，不拦任务列表。每天9:00自动签，14:00补签，白天不弹窗，22:00汇总。注意：7天内有1单返现到账才能领；美团域名已强制直连防风控；打开福利页点签到续新；失败会写服务端原话。 捕获登录保持开（静默续新防过期），抓到后关「弹窗提醒」就不弹，别关捕获。设置里可改：捕获登录、弹窗提醒、失败重试、提前检查、过期提醒、补签和定时；点脚本里「立即检查登录」看最近抓取。
 #!author = KEMO
 #!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-full.svg?v=20261226c
 #!homepage = https://github.com/z13193041903/Loon-
@@ -15,11 +15,11 @@ cron = input,"0 9 * * *",type=string,tag=定时参数,desc=符合CRON格式，�
 makeupCron = input,"0 14 * * *",type=string,tag=补签定时参数,desc=下午补签时间，符合CRON格式
 
 [Script]
-http-request ^https:\/\/offsiteact\.meituan\.com\/(?!.*(?:\/(?:log|report|track|stat)(?:[/?]|$)|mission\/user\/list|mission\/list|task\/list|activity[^?]*\/list|act\/list|advert|\/ads?(?:[/?]|$)|banner|mall|shop|store|wallet|balance|coupon[^?]*\/list|query|info|detail|history|profile|userrole|unused|\/rule(?:[/?]|$))) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan14.js?v=20261230a, tag=美团返返获取登录状态, requires-body=true, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
-cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan14.js?v=20261230a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=120, tag="美团返返签到"
-cron ${makeupCron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan14.js?v=20261230a", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with enable=${makeup}, timeout=120, tag="美团返返签到14点补签"
+http-request ^https:\/\/offsiteact\.meituan\.com\/[^?]*\/(?:check\/in|checkin|sign(?:\/in)?|claim|receive|cash\/back)(?:[/?]|$) script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan14.js?v=20261230c, tag=美团返返获取登录状态, requires-body=true, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
+cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan14.js?v=20261230c", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=120, tag="美团返返签到"
+cron ${makeupCron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan14.js?v=20261230c", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with enable=${makeup}, timeout=120, tag="美团返返签到14点补签"
 
-generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan14.js?v=20261230a, tag=美团返返-立即检查登录, timeout=30, argument=plugin=美团返返&mode=check&precheck={precheck}
+generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/美团返返签到/meituanfanfan14.js?v=20261230c, tag=美团返返-立即检查登录, timeout=30, argument=plugin=美团返返&mode=check&precheck={precheck}
 
 [Rule]
 DOMAIN,offsiteact.meituan.com,DIRECT

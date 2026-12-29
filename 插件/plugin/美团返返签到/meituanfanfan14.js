@@ -23,7 +23,7 @@
     var age=last?Math.round((Date.now()-last)/3600000*10)/10:null;
     var res="";try{var all=JSON.parse($persistentStore.read("kemo_signin_results_v1")||"{}");var r=(all[today()]||{})[s.plugin];if(r)res=r.ok?"今天已签到":("今天没成功："+(r.msg||"")); }catch(e){}
     var health=!last?"❌ 还没捕获，打开一次App":(age>168?"⚠️ 7天没打开，不影响签到，顺手打开一次App更稳":"✅ 正常");
-    var body="脚本版本：v20261230b\n"+(last?("最近捕获："+age+"小时前"):"最近捕获：无")+"\n健康："+health+(res?"\n"+res:"");
+    var body="脚本版本：v20261230c\n"+(last?("最近捕获："+age+"小时前"):"最近捕获：无")+"\n健康："+health+(res?"\n"+res:"");
     try{$notification.post(s.plugin+" 登录检查","",body);}catch(e){}
     // 阻止后面的签到逻辑重复运行
     if(typeof $done!=="undefined")$done({});
@@ -191,17 +191,16 @@ function kemoParseRewardTotal(text){
       var url=$request.url||"";var path=url.split("?")[0];
       var method0=($request.method||"GET").toUpperCase();
       if(isQueryLike(path)){$done({});return;}
-      try{var seen=readJSON("kemo_meituanfanfan_seen_v1",[]);seen.push({m:method0,p:path.replace(/^https?:\/\/[^/]+/,""),t:new Date().toISOString()});$persistentStore.write(JSON.stringify(seen.slice(-20)),"kemo_meituanfanfan_seen_v1");}catch(e){}
       if(/^https?:\/\/offsiteact\.meituan\.com\//.test(url)&&!isExcluded(path)&&!(method0==="POST"&&isSignAction(path))){
         silentRefresh(url,$request.headers||{});
       }else if(/^https?:\/\/offsiteact\.meituan\.com\//.test(url)&&!isExcluded(path)&&method0==="POST"&&isSignAction(path)){
         var method=($request.method||"GET").toUpperCase();
-        var rec={url:url,method:method,headers:$request.headers||{},body:$request.body||"",time:new Date().toISOString()};
+        var _h={};Object.keys($request.headers||{}).forEach(function(k){if(isAuthName(k)||/^(content-type|user-agent)$/i.test(k))_h[k]=$request.headers[k];});var rec={url:url,method:method,headers:_h,body:$request.body||"",time:new Date().toISOString()};
         var all=readJSON(CAP_KEY,[]);var id=method+" "+path;var old=null;
         all.forEach(function(r){if((r.method+" "+(r.url||"").split("?")[0])===id)old=r;});
         var _fp=authFP(rec.headers);var changed=all.length===0||(_fp!==""&&!all.some(function(r){return authFP(r.headers)===_fp;}));
         all=all.filter(function(r){return (r.method+" "+(r.url||"").split("?")[0])!==id;});
-        all.push(rec);$persistentStore.write(JSON.stringify(all.slice(-10)),CAP_KEY);
+        all.push(rec);$persistentStore.write(JSON.stringify(all.slice(-3)),CAP_KEY);
         console.log("[美团返返] 已保存 "+id);
         if(changed&&globalThis.__kemoPopup!==false&&(globalThis.__kemoOrigPost||_origPost)&&method==="POST"&&isSignAction(path))(globalThis.__kemoOrigPost||_origPost)("美团返返签到接口 ✅已捕获","","已存手机本地，之后每天9:00自动签到，22:00汇总。");
       }
