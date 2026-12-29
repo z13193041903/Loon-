@@ -23,7 +23,7 @@
     var age=last?Math.round((Date.now()-last)/3600000*10)/10:null;
     var res="";try{var all=JSON.parse($persistentStore.read("kemo_signin_results_v1")||"{}");var r=(all[today()]||{})[s.plugin];if(r)res=r.ok?"今天已签到":("今天没成功："+(r.msg||"")); }catch(e){}
     var health=!last?"❌ 还没捕获，打开一次App":(age>168?"⚠️ 7天没打开，不影响签到，顺手打开一次App更稳":"✅ 正常");
-    var body=(last?("最近捕获："+age+"小时前"):"最近捕获：无")+"\n健康："+health+(res?"\n"+res:"");
+    var body="脚本版本：v20261230a\n"+(last?("最近捕获："+age+"小时前"):"最近捕获：无")+"\n健康："+health+(res?"\n"+res:"");
     try{$notification.post(s.plugin+" 登录检查","",body);}catch(e){}
     // 阻止后面的签到逻辑重复运行
     if(typeof $done!=="undefined")$done({});
@@ -176,6 +176,8 @@ function kemoParseRewardTotal(text){
   function saveResult(ok,msg){var r=readJSON(RES_KEY,{});r[today()]={ok:!!ok,msg:String(msg||""),time:new Date().toISOString()};var keys=Object.keys(r).sort();while(keys.length>7){delete r[keys.shift()];}$persistentStore.write(JSON.stringify(r),RES_KEY); var _rt=kemoParseRewardTotal(msg); kemoSaveResult("美团返返",ok,_rt.reward,_rt.total,ok?"":msg);}
   function isSignLike(p){return /sign|checkin|check-in|claim|reward|task|welfare|benefit|receive|exchange|point|integral|daily/i.test(p);}
   function isExcluded(p){return /\/log(\?|\/|$)/i.test(p)||/favicon\.ico/i.test(p)||/\/(report|track|stat)(\?|\/|$)/i.test(p);}
+  function isSignAction(p){return /sign|checkin|check-in|claim|receive|cash\/back/i.test(p)&&!/list|query|balance|info|unused|mall|rule|userrole/i.test(p);}
+  function isQueryLike(p){if(isSignAction(p))return false;return /mission\/user\/list|mission\/list|task\/list|activity[^?]*\/list|act\/list|advert|\/ads?(\/|\?|$)|banner|mall|shop|store|wallet|balance|coupon[^?]*\/list|query|info|detail|history|profile|userrole|unused|\/rule(\/|\?|$)/i.test(p);}
   if(arg.indexOf("mode=summary")!==-1){
     var res=readJSON(RES_KEY,{})[today()];var line;
     if(!res)line="❌ 美团返返签到：今天没运行（Loon没开或还没抓取，打开福利页点一次签到）";
@@ -187,10 +189,11 @@ function kemoParseRewardTotal(text){
     try{
       var url=$request.url||"";var path=url.split("?")[0];
       var method0=($request.method||"GET").toUpperCase();
+      if(isQueryLike(path)){$done({});return;}
       try{var seen=readJSON("kemo_meituanfanfan_seen_v1",[]);seen.push({m:method0,p:path.replace(/^https?:\/\/[^/]+/,""),t:new Date().toISOString()});$persistentStore.write(JSON.stringify(seen.slice(-20)),"kemo_meituanfanfan_seen_v1");}catch(e){}
-      if(/^https?:\/\/offsiteact\.meituan\.com\//.test(url)&&!isExcluded(path)&&!isSignLike(path)&&method0!=="POST"){
+      if(/^https?:\/\/offsiteact\.meituan\.com\//.test(url)&&!isExcluded(path)&&!(method0==="POST"&&isSignAction(path))){
         silentRefresh(url,$request.headers||{});
-      }else if(/^https?:\/\/offsiteact\.meituan\.com\//.test(url)&&!isExcluded(path)&&(isSignLike(path)||method0==="POST")){
+      }else if(/^https?:\/\/offsiteact\.meituan\.com\//.test(url)&&!isExcluded(path)&&method0==="POST"&&isSignAction(path)){
         var method=($request.method||"GET").toUpperCase();
         var rec={url:url,method:method,headers:$request.headers||{},body:$request.body||"",time:new Date().toISOString()};
         var all=readJSON(CAP_KEY,[]);var id=method+" "+path;var old=null;
@@ -199,12 +202,12 @@ function kemoParseRewardTotal(text){
         all=all.filter(function(r){return (r.method+" "+(r.url||"").split("?")[0])!==id;});
         all.push(rec);$persistentStore.write(JSON.stringify(all.slice(-10)),CAP_KEY);
         console.log("[美团返返] 已保存 "+id);
-        if(changed&&globalThis.__kemoPopup!==false&&(globalThis.__kemoOrigPost||_origPost)&&method==="POST"&&/sign|checkin|claim|receive|cash\/back/i.test(path)&&!/list|query|balance|info|unused|mall|rule|userrole/i.test(path))(globalThis.__kemoOrigPost||_origPost)("美团返返签到接口 ✅已捕获","","已存手机本地，之后每天9:00自动签到，22:00汇总。");
+        if(changed&&globalThis.__kemoPopup!==false&&(globalThis.__kemoOrigPost||_origPost)&&method==="POST"&&isSignAction(path))(globalThis.__kemoOrigPost||_origPost)("美团返返签到接口 ✅已捕获","","已存手机本地，之后每天9:00自动签到，22:00汇总。");
       }
     }catch(e){console.log("[美团返返] 抓取错误 "+e);}
     $done({});return;
   }
-  var caps=readJSON(CAP_KEY,[]).filter(function(r){var p=(r.url||"").split("?")[0];return (r.method||"").toUpperCase()==="POST"&&!isExcluded(p)&&/sign|checkin|claim|receive|cash\/back/i.test(p)&&!/list|query|balance|info|unused|mall|rule|userrole/i.test(p);});
+  var caps=readJSON(CAP_KEY,[]).filter(function(r){var p=(r.url||"").split("?")[0];return (r.method||"").toUpperCase()==="POST"&&!isExcluded(p)&&isSignAction(p);});
   if(!caps.length){saveResult(false,"还没抓到真正的签到/领取接口（查询接口不算），打开福利页点一次签到抓取");$done({});return;}
   var prev=readJSON(RES_KEY,{})[today()];
   if(prev&&prev.ok&&/strict20261228b/.test(prev.msg||"")&&arg.indexOf("force=1")===-1){console.log("[美团返返] 今天已签成功，跳过补签");$done({});return;}
