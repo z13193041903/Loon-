@@ -22,7 +22,8 @@
     var age=last?Math.round((Date.now()-last)/3600000*10)/10:null;
     var res="";try{var all=JSON.parse($persistentStore.read("kemo_signin_results_v1")||"{}");var r=(all[today()]||{})[s.plugin];if(r)res=r.ok?"今天已签到":("今天没成功："+(r.msg||"")); }catch(e){}
     var health=!last?"❌ 还没捕获，打开一次App":(age>168?"⚠️ 7天没打开，不影响签到，顺手打开一次App更稳":"✅ 正常");
-    var body=(last?("最近捕获："+age+"小时前"):"最近捕获：无")+"\n健康："+health+(res?"\n"+res:"");
+    var srcInfo="";try{var _st=JSON.parse($persistentStore.read("kemo_waimai_sources_v4")||"{}");function _fmt(nm,k){var r=_st[k];if(!r)return nm+"：还没捕获";var dis=_st.disabled&&_st.disabled[k]&&_st.disabled[k]>r.ts;return nm+"：✅已捕获 "+new Date(r.ts).toLocaleString()+(dis?"（已停用，重新打开点签到恢复）":"");}srcInfo="\n"+_fmt("App","app")+"\n"+_fmt("小程序","mini")+(_st.lastSuccessSource?"\n上次成功入口："+(_st.lastSuccessSource==="mini"?"小程序":"App"):"")+(_st.recentSeen?"\n最近接口："+_st.recentSeen:"");}catch(e){}
+    var body=(last?("最近捕获："+age+"小时前"):"最近捕获：无")+"\n健康："+health+srcInfo+(res?"\n"+res:"");
     try{$notification.post(s.plugin+" 登录检查","",body);}catch(e){}
     // 阻止后面的签到逻辑重复运行
     if(typeof $done!=="undefined")$done({});
@@ -113,63 +114,141 @@ function kemoParseRewardTotal(text){
   return{reward:reward,total:total};
 }
 
-// 歪麦霸王餐每日签到（KEMO）窄范围版
-// 只看 wmapp-api.waimaimingtang.com 的用户信息和签到类请求（按现成脚本核对的域名），原样放行不改任何东西。
-// 用法：打开歪麦霸王餐小程序，进我的页面点一次签到，抓到后每天9:10自动签，14:10补签。
-// 白天不弹窗，晚上22:00统一汇总。登录状态只存手机本地，不外发。
+// 歪麦霸王餐每日签到（KEMO）App+小程序双入口版
+// App与微信小程序共用同一后端域名，按UA区分入口分别存登录；签到时先试上次成功入口，成功即停另一个，
+// 某入口登录失效自动停用该入口（重新打开点签到捕获后恢复），避免互踢覆盖。只存手机本地，不外发。
 (function () {
-  var CAP_KEY = "kemo_waimai_point_v3";
-  var RES_KEY = "kemo_waimai_result_v3";
-  var arg = (typeof $argument !== "undefined" && $argument) ? String($argument) : "";
+  var STORE="kemo_waimai_sources_v4",RES_KEY="kemo_waimai_result_v3",LEGACY="kemo_waimai_point_v3";
+  var BODY_KEY="jnd674751fh6fkgu",SIGN_KEY="asdf545asdf4545d";
+  var arg=(typeof $argument!=="undefined"&&$argument)?String($argument):"";
   function today(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
-  var _origPost=null;try{if(typeof $notification!=="undefined"&&$notification.post){_origPost=$notification.post.bind($notification);if(typeof $request!=="undefined"){$notification.post=function(){return;};}}}catch(e){}
   function readJSON(k,def){try{var v=$persistentStore.read(k);return v?JSON.parse(v):def;}catch(e){return def;}}
-  function authFP(h){var out=[];Object.keys(h||{}).forEach(function(k){if(/cookie|authorization|token|session|auth/i.test(k))out.push(k.toLowerCase()+"="+h[k]);});return out.sort().join("&");}
-  function saveResult(ok,msg){var r=readJSON(RES_KEY,{});r[today()]={ok:!!ok,msg:String(msg||""),time:new Date().toISOString()};var keys=Object.keys(r).sort();while(keys.length>7){delete r[keys.shift()];}$persistentStore.write(JSON.stringify(r),RES_KEY); var _rt=kemoParseRewardTotal(msg); kemoSaveResult("歪麦",ok,_rt.reward,_rt.total,ok?"":msg);}
-  function isSignLike(p){return /sign|checkin|check-in|claim|receive/i.test(p)&&!/task|reward|fission|user_info|info/i.test(p);}
-  function isExcluded(p){return /\/log(\?|\/|$)/i.test(p)||/favicon\.ico/i.test(p)||/\/(report|track|stat)(\?|\/|$)/i.test(p);}
+  function saveResult(ok,msg){var r=readJSON(RES_KEY,{});r[today()]={ok:!!ok,msg:String(msg||""),time:new Date().toISOString()};var keys=Object.keys(r).sort();while(keys.length>7){delete r[keys.shift()];}$persistentStore.write(JSON.stringify(r),RES_KEY);var rt=kemoParseRewardTotal(msg);kemoSaveResult("歪麦",ok,rt.reward,rt.total,ok?msg:msg);}
+  // AES-128 ECB（纯JS，无外部下载）
+  var SBOX=[99, 124, 119, 123, 242, 107, 111, 197, 48, 1, 103, 43, 254, 215, 171, 118, 202, 130, 201, 125, 250, 89, 71, 240, 173, 212, 162, 175, 156, 164, 114, 192, 183, 253, 147, 38, 54, 63, 247, 204, 52, 165, 229, 241, 113, 216, 49, 21, 4, 199, 35, 195, 24, 150, 5, 154, 7, 18, 128, 226, 235, 39, 178, 117, 9, 131, 44, 26, 27, 110, 90, 160, 82, 59, 214, 179, 41, 227, 47, 132, 83, 209, 0, 237, 32, 252, 177, 91, 106, 203, 190, 57, 74, 76, 88, 207, 208, 239, 170, 251, 67, 77, 51, 133, 69, 249, 2, 127, 80, 60, 159, 168, 81, 163, 64, 143, 146, 157, 56, 245, 188, 182, 218, 33, 16, 255, 243, 210, 205, 12, 19, 236, 95, 151, 68, 23, 196, 167, 126, 61, 100, 93, 25, 115, 96, 129, 79, 220, 34, 42, 144, 136, 70, 238, 184, 20, 222, 94, 11, 219, 224, 50, 58, 10, 73, 6, 36, 92, 194, 211, 172, 98, 145, 149, 228, 121, 231, 200, 55, 109, 141, 213, 78, 169, 108, 86, 244, 234, 101, 122, 174, 8, 186, 120, 37, 46, 28, 166, 180, 198, 232, 221, 116, 31, 75, 189, 139, 138, 112, 62, 181, 102, 72, 3, 246, 14, 97, 53, 87, 185, 134, 193, 29, 158, 225, 248, 152, 17, 105, 217, 142, 148, 155, 30, 135, 233, 206, 85, 40, 223, 140, 161, 137, 13, 191, 230, 66, 104, 65, 153, 45, 15, 176, 84, 187, 22],INV=[82, 9, 106, 213, 48, 54, 165, 56, 191, 64, 163, 158, 129, 243, 215, 251, 124, 227, 57, 130, 155, 47, 255, 135, 52, 142, 67, 68, 196, 222, 233, 203, 84, 123, 148, 50, 166, 194, 35, 61, 238, 76, 149, 11, 66, 250, 195, 78, 8, 46, 161, 102, 40, 217, 36, 178, 118, 91, 162, 73, 109, 139, 209, 37, 114, 248, 246, 100, 134, 104, 152, 22, 212, 164, 92, 204, 93, 101, 182, 146, 108, 112, 72, 80, 253, 237, 185, 218, 94, 21, 70, 87, 167, 141, 157, 132, 144, 216, 171, 0, 140, 188, 211, 10, 247, 228, 88, 5, 184, 179, 69, 6, 208, 44, 30, 143, 202, 63, 15, 2, 193, 175, 189, 3, 1, 19, 138, 107, 58, 145, 17, 65, 79, 103, 220, 234, 151, 242, 207, 206, 240, 180, 230, 115, 150, 172, 116, 34, 231, 173, 53, 133, 226, 249, 55, 232, 28, 117, 223, 110, 71, 241, 26, 113, 29, 41, 197, 137, 111, 183, 98, 14, 170, 24, 190, 27, 252, 86, 62, 75, 198, 210, 121, 32, 154, 219, 192, 254, 120, 205, 90, 244, 31, 221, 168, 51, 136, 7, 199, 49, 177, 18, 16, 89, 39, 128, 236, 95, 96, 81, 127, 169, 25, 181, 74, 13, 45, 229, 122, 159, 147, 201, 156, 239, 160, 224, 59, 77, 174, 42, 245, 176, 200, 235, 187, 60, 131, 83, 153, 97, 23, 43, 4, 126, 186, 119, 214, 38, 225, 105, 20, 99, 85, 33, 12, 125],RCON=[1,2,4,8,16,32,64,128,27,54];
+  function xtime(a){return ((a<<1)^(a&128?27:0))&255;}
+  function mul(a,b){var r=0;while(b){if(b&1)r^=a;a=xtime(a);b>>=1;}return r;}
+  function expandKey(key){var w=[];for(var i=0;i<16;i++)w[i]=key.charCodeAt(i)&255;for(var i=4;i<44;i++){var t=w.slice((i-1)*4,i*4);if(i%4===0){t=[SBOX[t[1]]^RCON[i/4-1],SBOX[t[2]],SBOX[t[3]],SBOX[t[0]]];}for(var j=0;j<4;j++)w[i*4+j]=w[(i-4)*4+j]^t[j];}return w;}
+  function aesBlock(block,w,dec){
+    var s=[];for(var i=0;i<16;i++)s[i]=block[i]^w[dec?160+i:i];
+    function subShift(inv){
+      var t=[];for(var i=0;i<16;i++)t[i]=(inv?INV:SBOX)[s[i]];
+      var u=[];for(var c=0;c<4;c++)for(var row=0;row<4;row++){var sc=inv?(c-row+4)%4:(c+row)%4;u[c*4+row]=t[sc*4+row];}
+      return u;
+    }
+    function mix(inv){
+      var out=[];
+      for(var c=0;c<4;c++){var a=s.slice(c*4,c*4+4);
+        if(!inv){out[c*4]=mul(a[0],2)^mul(a[1],3)^a[2]^a[3];out[c*4+1]=a[0]^mul(a[1],2)^mul(a[2],3)^a[3];out[c*4+2]=a[0]^a[1]^mul(a[2],2)^mul(a[3],3);out[c*4+3]=mul(a[0],3)^a[1]^a[2]^mul(a[3],2);}
+        else{out[c*4]=mul(a[0],14)^mul(a[1],11)^mul(a[2],13)^mul(a[3],9);out[c*4+1]=mul(a[0],9)^mul(a[1],14)^mul(a[2],11)^mul(a[3],13);out[c*4+2]=mul(a[0],13)^mul(a[1],9)^mul(a[2],14)^mul(a[3],11);out[c*4+3]=mul(a[0],11)^mul(a[1],13)^mul(a[2],9)^mul(a[3],14);}}
+      return out;
+    }
+    if(!dec){
+      for(var round=1;round<10;round++){s=subShift(false);s=mix(false);for(var i=0;i<16;i++)s[i]^=w[round*16+i];}
+      s=subShift(false);for(var i=0;i<16;i++)s[i]^=w[160+i];
+    }else{
+      for(var round=9;round>=1;round--){s=subShift(true);for(var i=0;i<16;i++)s[i]^=w[round*16+i];s=mix(true);}
+      s=subShift(true);for(var i=0;i<16;i++)s[i]^=w[i];
+    }
+    return s;
+  }
+  function utf8Bytes(str){var e=unescape(encodeURIComponent(str)),a=[];for(var i=0;i<e.length;i++)a.push(e.charCodeAt(i)&255);return a;}
+  function bytesUtf8(a){var s="";for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);try{return decodeURIComponent(escape(s));}catch(e){return s;}}
+  var B64="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  function b64enc(a){var o="";for(var i=0;i<a.length;i+=3){var n=(a[i]<<16)|((a[i+1]||0)<<8)|(a[i+2]||0);o+=B64[(n>>18)&63]+B64[(n>>12)&63]+(i+1<a.length?B64[(n>>6)&63]:"=")+(i+2<a.length?B64[n&63]:"=");}return o;}
+  function b64dec(s){s=String(s||"").replace(/[^A-Za-z0-9+/=]/g,"");var a=[];for(var i=0;i<s.length;i+=4){var n=0,c=0;for(var j=0;j<4;j++){var ch=s[i+j];if(ch&&ch!=="="){n=(n<<6)|B64.indexOf(ch);c++;}else n<<=6;}if(c>=2)a.push((n>>16)&255);if(c>=3)a.push((n>>8)&255);if(c>=4)a.push(n&255);}return a;}
+  function aesEnc(text,key){var data=utf8Bytes(text),pad=16-(data.length%16);for(var i=0;i<pad;i++)data.push(pad);var w=expandKey(key),out=[];for(var i=0;i<data.length;i+=16)out=out.concat(aesBlock(data.slice(i,i+16),w,false));return b64enc(out);}
+  function aesDec(b64,key){try{var data=b64dec(b64);if(!data.length||data.length%16)return "";var w=expandKey(key),out=[];for(var i=0;i<data.length;i+=16)out=out.concat(aesBlock(data.slice(i,i+16),w,true));var pad=out[out.length-1];if(pad>0&&pad<=16)out=out.slice(0,out.length-pad);return bytesUtf8(out);}catch(e){return "";}}
+  function headerGet(h,name){var ks=Object.keys(h||{});for(var i=0;i<ks.length;i++)if(ks[i].toLowerCase()===name)return h[ks[i]];return "";}
+  function sourceOf(headers){var ua=String(headerGet(headers,"user-agent")||""),app=String(headerGet(headers,"application")||"");return (/MicroMessenger|miniProgram/i.test(ua)||/mini|wechat|wx/i.test(app))?"mini":"app";}
+  function srcName(k){return k==="mini"?"小程序":"App";}
+  function loadStore(){
+    var st=readJSON(STORE,null);
+    if(!st){st={disabled:{}};
+      // 迁移旧捕获：api_user_info_one 的 token+userId 作为 App 入口
+      var caps=readJSON(LEGACY,[]);
+      for(var i=caps.length-1;i>=0;i--){var r=caps[i];if(/api_user_info_one/.test(r.url||"")){var cred=extractCred(r.headers,r.body);if(cred){st.app=cred;st.app.ts=Date.parse(r.time)||Date.now();}break;}}
+      $persistentStore.write(JSON.stringify(st),STORE);
+    }
+    if(!st.disabled)st.disabled={};
+    return st;
+  }
+  function extractCred(headers,body){
+    var token=headerGet(headers,"token");if(!token)return null;
+    var userId="";
+    try{var b=typeof body==="string"?JSON.parse(body||"{}"):(body||{});if(b.json){var plain=aesDec(b.json,BODY_KEY);var o=JSON.parse(plain||"{}");userId=o.userId||"";}if(!userId&&b.userId)userId=b.userId;}catch(e){}
+    if(!userId)return null;
+    var keep={};Object.keys(headers||{}).forEach(function(k){if(!/^(host|content-length|connection|accept-encoding|sign|timestamp|nonce|x-fetch-ts)$/i.test(k))keep[k]=headers[k];});
+    return {token:String(token),userId:String(userId),headers:keep,ts:Date.now()};
+  }
   if(arg.indexOf("mode=summary")!==-1){
     var res=readJSON(RES_KEY,{})[today()];var line;
-    if(!res)line="❌ 歪麦霸王餐签到：今天没运行（Loon没开或还没抓取，打开我的页面点一次签到）";
-    else if(res.ok)line="✅ 歪麦霸王餐签到：成功"+(res.msg?"（"+res.msg+"）":"");
-    else{line="❌ 歪麦霸王餐签到：没成功（"+(res.msg||"未知原因")+"）";if(/过期|未登录|登录|401|403/.test(res.msg||""))line+=" ⚠️打开歪麦霸王餐我的页面点一次签到重新抓取";}
+    if(!res)line="❌ 歪麦：今天没运行（打开App或小程序我的页面点一次签到）";
+    else if(res.ok)line="✅ 歪麦：成功"+(res.msg?"（"+res.msg+"）":"");
+    else line="❌ 歪麦：没成功（"+(res.msg||"未知原因")+"）";
     $notification.post("今日签到汇总","",line);$done({});return;
   }
   if(typeof $request!=="undefined"&&$request&&$request.url){
     try{
-      var url=$request.url||"";var path=url.split("?")[0];
-      // 只保存签到类请求，其余一律原样放行
-      if(url.indexOf("https://wmapp-api.waimaimingtang.com/")===0&&(isSignLike(path)||/api_user_info_one/.test(path))&&!isExcluded(path)){
-        var method=($request.method||"GET").toUpperCase();
-        var rec={url:url,method:method,headers:$request.headers||{},body:$request.body||"",time:new Date().toISOString()};
-        var all=readJSON(CAP_KEY,[]);var id=method+" "+path;var old=null;
-        all.forEach(function(r){if((r.method+" "+(r.url||"").split("?")[0])===id)old=r;});
-        var _fp=authFP(rec.headers);var changed=all.length===0||(_fp!==""&&!all.some(function(r){return authFP(r.headers)===_fp;}));
-        all=all.filter(function(r){return (r.method+" "+(r.url||"").split("?")[0])!==id;});
-        all.push(rec);$persistentStore.write(JSON.stringify(all.slice(-10)),CAP_KEY);
-        console.log("[歪麦霸王餐] 已保存 "+id);
-        if(changed&&isSignLike(path)&&globalThis.__kemoPopup!==false)(globalThis.__kemoOrigPost||$notification.post)("歪麦霸王餐签到接口 ✅已捕获","","已存手机本地，之后每天9:10自动签到，22:00汇总。");
+      var url=String($request.url||""),path=url.split("?")[0];
+      var host=(url.match(/^https?:\/\/([^\/]+)/)||[])[1]||"";
+      if(/(^|\.)waimaimingtang\.com$/i.test(host)){
+        var st=loadStore(),src=sourceOf($request.headers);
+        st.recentSeen=srcName(src)+" "+path.replace(/^https?:\/\/[^\/]+/,"");
+        var isInfo=/api_user_info_one/.test(path),isSign=/api_user_sign_in|sign_in|signin/i.test(path);
+        if(isInfo||isSign){
+          var cred=extractCred($request.headers,$request.body);
+          if(cred){
+            var old=st[src],changed=!old||old.token!==cred.token;
+            cred.ts=Date.now();st[src]=cred;
+            if(st.disabled[src]&&st.disabled[src]<cred.ts)delete st.disabled[src];
+            $persistentStore.write(JSON.stringify(st),STORE);
+            if(changed&&globalThis.__kemoPopup!==false)(globalThis.__kemoOrigPost||$notification.post)("歪麦（"+srcName(src)+"）✅已捕获","","已存手机本地，之后每天9:10自动签到，22:00汇总。");
+          }else{$persistentStore.write(JSON.stringify(st),STORE);}
+        }else{$persistentStore.write(JSON.stringify(st),STORE);}
       }
-    }catch(e){console.log("[歪麦霸王餐] 抓取错误 "+e);}
+    }catch(e){console.log("[歪麦] 抓取错误 "+e);}
     $done({});return;
   }
-  var caps=readJSON(CAP_KEY,[]).filter(function(r){var p=(r.url||"").split("?")[0];return isSignLike(p)&&!isExcluded(p);});
-  if(!caps.length){saveResult(false,"还没抓到真正的签到接口（已抓的只是任务/用户信息查询），打开我的页面点一次签到抓取");$done({});return;}
+  var st=loadStore();
   var prev=readJSON(RES_KEY,{})[today()];
-  if(prev&&prev.ok&&/strict20261228b/.test(prev.msg||"")&&arg.indexOf("force=1")===-1){console.log("[歪麦霸王餐] 今天已签成功，跳过补签");$done({});return;}
-  var pick=caps[caps.length-1];var headers={};var src=pick.headers||{};
-  Object.keys(src).forEach(function(k){if(/^(host|content-length|connection|accept-encoding)$/i.test(k))return;headers[k]=src[k];});
-  var opts={url:pick.url,headers:headers,body:pick.body||""};var done=false;
-  function finish(ok,msg){if(done)return;done=true;saveResult(ok,msg);console.log("[歪麦霸王餐] "+(ok?"成功 ":"失败 ")+msg);$done({});}
-  var cb=function(err,resp,data){
-    if(err){finish(false,"网络错误 "+err);return;}
-    var status=resp&&resp.status?resp.status:0;var body=data||"";var msg="";
-    try{var j=JSON.parse(body);msg=j.msg||j.message||j.errMsg||j.error_msg||"";if(!msg&&j.data&&typeof j.data==="object")msg=j.data.msg||j.data.message||"";}catch(e){}
-    if(status===401||status===403||/未登录|登录过期|login|token.*(invalid|expire)/i.test(body))finish(false,"登录过期"+(msg?"："+msg:""));
-    else if(/已签到|今日已签|已经签到|已领取|重复签到/.test(msg+" "+body.slice(0,600)))finish(true,"今日已完成："+(msg||"已签到")+" [strict20261228b] "+body.slice(0,400));
-    else if(status>=200&&status<300&&(/签到成功|领取成功/.test(msg)||(/"(?:reward|amount|points?|coin|maili|麦粒)"\s*:\s*"?[1-9][\d.]*/i.test(body)&&!/失败|错误|fail|error/i.test(msg))))finish(true,(msg||("HTTP "+status))+" [strict20261228b] "+body.slice(0,400));
-    else finish(false,"没看到签到/麦粒到账证据，不能算成功："+(msg||("HTTP "+status)).slice(0,80));
-  };
-  try{if((pick.method||"GET").toUpperCase()==="POST")$httpClient.post(opts,cb);else $httpClient.get(opts,cb);}
-  catch(e){finish(false,"请求异常 "+e);}
+  if(prev&&prev.ok&&arg.indexOf("force=1")===-1){console.log("[歪麦] 今天已签成功，跳过");$done({});return;}
+  var order=[];
+  if(st.lastSuccessSource)order.push(st.lastSuccessSource);
+  ["app","mini"].sort(function(a,b){return ((st[b]||{}).ts||0)-((st[a]||{}).ts||0);}).forEach(function(k){if(order.indexOf(k)===-1)order.push(k);});
+  order=order.filter(function(k){var r=st[k];return r&&r.token&&r.userId&&!(st.disabled[k]&&st.disabled[k]>r.ts);});
+  if(!order.length){saveResult(false,"还没捕获登录（App/小程序都没抓到），打开任一入口进我的页面点一次签到");$done({});return;}
+  var idx=0,errors=[],done=false;
+  function finish(ok,msg){if(done)return;done=true;saveResult(ok,msg);console.log("[歪麦] "+(ok?"成功 ":"失败 ")+msg);$done({});}
+  function tryNext(){
+    if(idx>=order.length){finish(false,errors.join("；")||"签到失败");return;}
+    var src=order[idx++],cred=st[src];
+    var ts=String(Date.now()),nonce="";for(var i=0;i<16;i++)nonce+=Math.floor(Math.random()*9);
+    var headers={};Object.keys(cred.headers||{}).forEach(function(k){headers[k]=cred.headers[k];});
+    if(!headerGet(headers,"application"))headers["application"]=src==="mini"?"mini":"app";
+    if(!headerGet(headers,"content-type"))headers["content-type"]="application/json;charset=UTF-8";
+    headers["token"]=cred.token;headers["timestamp"]=ts;headers["x-fetch-ts"]=ts;headers["nonce"]=nonce;
+    headers["sign"]=aesEnc(ts+nonce,SIGN_KEY);
+    var body=JSON.stringify({json:aesEnc(JSON.stringify({userId:cred.userId,userBehavior:"sign_in_v2",serviceNoStr:"api_user_sign_in"}),BODY_KEY)});
+    var opts={url:"https://wmapp-api.waimaimingtang.com/api/api/v2/user/api_user_sign_in",headers:headers,body:body};
+    var cb=function(err,resp,data){
+      if(err){errors.push(srcName(src)+"网络错误");tryNext();return;}
+      var status=resp&&resp.status?resp.status:0,bodyText=String(data||""),msg="",code=null;
+      try{var j=JSON.parse(bodyText);msg=j.message||j.msg||j.errMsg||"";code=j.code;
+        if(j.data&&typeof j.data==="string"){var plain=aesDec(j.data,BODY_KEY);if(plain)msg=msg||plain.slice(0,120);}
+      }catch(e){}
+      if(status===401||status===403||/未登录|登录过期|请重新登录|token.*(invalid|expire)/i.test(msg+" "+bodyText.slice(0,300))){
+        st.disabled[src]=Date.now();$persistentStore.write(JSON.stringify(st),STORE);
+        errors.push(srcName(src)+"登录过期已停用该入口");tryNext();return;
+      }
+      if(/已签到|今日已签|已经签到|重复签到/.test(msg)||((code===0||code==="0")&&/成功/.test(msg))){
+        st.lastSuccessSource=src;if(st.disabled[src])delete st.disabled[src];
+        $persistentStore.write(JSON.stringify(st),STORE);
+        finish(true,"签到成功（"+srcName(src)+"入口）"+(msg?"："+msg:""));return;
+      }
+      errors.push(srcName(src)+"没看到到账证据："+(msg||("HTTP "+status)).slice(0,60));tryNext();
+    };
+    try{$httpClient.post(opts,cb);}catch(e){errors.push(srcName(src)+"请求异常");tryNext();}
+  }
+  tryNext();
 })();

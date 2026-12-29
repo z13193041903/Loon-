@@ -1,5 +1,5 @@
 #!name = 歪麦霸王餐签到
-#!desc = 用法：装好后打开歪麦霸王餐APP，进我的页面，再点一次立即签到领，看到获取成功即可。每天9:10自动签，14:10补签，白天不弹窗，22:00汇总。注意：登录过期重新进我的页面点一次签到。 捕获登录保持开（静默续新防过期），抓到后关「弹窗提醒」就不弹，别关捕获。设置里可改：捕获登录、弹窗提醒、失败重试、提前检查、过期提醒、补签和定时；点脚本里「立即检查登录」看最近抓取。
+#!desc = 用法：App或微信小程序都可以，打开歪麦霸王餐进我的页面点一次签到，看到已捕获即可。两入口都开不冲突：先试上次成功入口，成功一个就停另一个，某入口登录失效自动停用。每天9:10自动签，14:10补签，22:00汇总。捕获登录保持开（静默续新），抓到后关「弹窗提醒」就不弹，别关捕获。点脚本里「立即检查登录」看App/小程序两入口状态。
 #!author = KEMO
 #!icon = https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/KEMO-M-full.svg?v=20261226c
 #!homepage = https://github.com/z13193041903/Loon-
@@ -15,14 +15,14 @@ cron = input,"10 9 * * *",type=string,tag=定时参数,desc=符合CRON格式，�
 makeupCron = input,"10 14 * * *",type=string,tag=补签定时参数,desc=下午补签时间，符合CRON格式
 
 [Script]
-http-request ^https:\/\/wmapp-api\.waimaimingtang\.com\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/歪麦霸王餐签到/waimai10.js?v=20261229b, tag=歪麦霸王餐获取登录状态, requires-body=true, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
-cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/歪麦霸王餐签到/waimai10.js?v=20261229b", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=120, tag="歪麦霸王餐签到"
-cron ${makeupCron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/歪麦霸王餐签到/waimai10.js?v=20261229b", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with enable=${makeup}, timeout=120, tag="歪麦霸王餐签到14点补签"
+http-request ^https:\/\/[^\/]*waimaimingtang\.com\/.* script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/歪麦霸王餐签到/waimai10.js?v=20261229c, tag=歪麦霸王餐获取登录状态, requires-body=true, enable={capture}, argument=[{popup},{retry},{precheck},{expireNotify}]
+cron ${cron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/歪麦霸王餐签到/waimai10.js?v=20261229c", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with timeout=120, tag="歪麦霸王餐签到"
+cron ${makeupCron} then script("https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/歪麦霸王餐签到/waimai10.js?v=20261229c", {${popup}, ${retry}, ${precheck}, ${expireNotify}}) with enable=${makeup}, timeout=120, tag="歪麦霸王餐签到14点补签"
 
-generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/歪麦霸王餐签到/waimai10.js?v=20261229b, tag=歪麦-立即检查登录, timeout=30, argument=plugin=歪麦&mode=check&precheck={precheck}
+generic script-path=https://raw.githubusercontent.com/z13193041903/Loon-/main/插件/plugin/歪麦霸王餐签到/waimai10.js?v=20261229c, tag=歪麦-立即检查登录, timeout=30, argument=plugin=歪麦&mode=check&precheck={precheck}
 
 [Rule]
-DOMAIN,wmapp-api.waimaimingtang.com,DIRECT
+DOMAIN-SUFFIX,waimaimingtang.com,DIRECT
 
 [Mitm]
-hostname = wmapp-api.waimaimingtang.com
+hostname = *.waimaimingtang.com
