@@ -13,7 +13,7 @@
     if(typeof $request!=="undefined"&&$request&&$request.url&&typeof $persistentStore!=="undefined"){
       $persistentStore.write(String(Date.now()),"kemo_last_capture_"+s.plugin);
       var _pk="kemo_capture_popup_"+s.plugin;var _last=parseInt($persistentStore.read(_pk)||"0",10)||0;
-      var _u=String($request.url||"");var _focusCap=/^(歪麦|美团返返|笔笔省|小蚕)$/.test(s.plugin);var _signLike=/sign|checkin|check-in|claim|receive|redeem|coupon|attendance|clock/i.test(_u);var _queryLike=/query|list|info|detail|history|balance|profile/i.test(_u)&&!_signLike;
+      var _u=String($request.url||"");var _focusCap=/^(歪麦|美团返返|笔笔省|小蚕)$/.test(s.plugin);var _signLike=/sign|checkin|check-in|check\/in|claim|receive|redeem|coupon|attendance|clock/i.test(_u);var _queryLike=/query|list|info|detail|history|balance|profile/i.test(_u)&&!_signLike;
       if(!_focusCap&&!_queryLike&&s.plugin!=="签到"&&Date.now()-_last>5000){$persistentStore.write(String(Date.now()),_pk);if(s.popup&&_origPost){try{_origPost(s.plugin+" ✅已捕获","","");}catch(e){}}}
     }
   }catch(e){}
@@ -23,7 +23,7 @@
     var age=last?Math.round((Date.now()-last)/3600000*10)/10:null;
     var res="";try{var all=JSON.parse($persistentStore.read("kemo_signin_results_v1")||"{}");var r=(all[today()]||{})[s.plugin];if(r)res=r.ok?"今天已签到":("今天没成功："+(r.msg||"")); }catch(e){}
     var health=!last?"❌ 还没捕获，打开一次App":(age>168?"⚠️ 7天没打开，不影响签到，顺手打开一次App更稳":"✅ 正常");
-    var body="脚本版本：v20261230a\n"+(last?("最近捕获："+age+"小时前"):"最近捕获：无")+"\n健康："+health+(res?"\n"+res:"");
+    var body="脚本版本：v20261230b\n"+(last?("最近捕获："+age+"小时前"):"最近捕获：无")+"\n健康："+health+(res?"\n"+res:"");
     try{$notification.post(s.plugin+" 登录检查","",body);}catch(e){}
     // 阻止后面的签到逻辑重复运行
     if(typeof $done!=="undefined")$done({});
@@ -160,6 +160,7 @@ function kemoParseRewardTotal(text){
     var text=(msg+" "+String(body||"").slice(0,1200));
     var detail=(msg||"服务端没给原因")+(code?"（code="+code+"）":"")+"（HTTP "+status+"）";
     if(/已签到|今日已签|已经签到|已领取|今日已领|已经领取|已领过|重复领取|重复签到|already/i.test(text))return{kind:"already",ok:true,msg:"今日已完成："+detail};
+    if(/7天|返现到账|无.*订单|没有.*订单|订单.*(不足|未|没有)|未满足|不符合|资格|条件.*(不足|未满足)|暂不能领|不能领取|无法领取/i.test(text))return{kind:"condition",ok:false,msg:"7天内没有返现到账订单，暂时不能领取（不是登录/插件问题）："+detail};
     if(/已抢光|抢完了|已领完|名额已满|库存不足|活动结束|已结束|sold.?out/i.test(text))return{kind:"soldout",ok:false,msg:"没抢到/已结束："+detail};
     if(/签名|sign(ature)?\s*(invalid|error|fail)|timestamp|时间戳|nonce|请求参数.*(失效|过期|错误)|参数.*(失效|过期)|request.*expired/i.test(text))return{kind:"signature",ok:false,msg:"签名/一次性参数失效（不是登录问题）："+detail};
     if(status===401||/未登录|请先登录|请登录|登录过期|登录失效|登陆过期|session\s*(expired|invalid)|token\s*(expired|invalid)|access.?token.*(expired|invalid)/i.test(text))return{kind:"login",ok:false,msg:"登录过期："+detail};
@@ -176,7 +177,7 @@ function kemoParseRewardTotal(text){
   function saveResult(ok,msg){var r=readJSON(RES_KEY,{});r[today()]={ok:!!ok,msg:String(msg||""),time:new Date().toISOString()};var keys=Object.keys(r).sort();while(keys.length>7){delete r[keys.shift()];}$persistentStore.write(JSON.stringify(r),RES_KEY); var _rt=kemoParseRewardTotal(msg); kemoSaveResult("美团返返",ok,_rt.reward,_rt.total,ok?"":msg);}
   function isSignLike(p){return /sign|checkin|check-in|claim|reward|task|welfare|benefit|receive|exchange|point|integral|daily/i.test(p);}
   function isExcluded(p){return /\/log(\?|\/|$)/i.test(p)||/favicon\.ico/i.test(p)||/\/(report|track|stat)(\?|\/|$)/i.test(p);}
-  function isSignAction(p){return /sign|checkin|check-in|claim|receive|cash\/back/i.test(p)&&!/list|query|balance|info|unused|mall|rule|userrole/i.test(p);}
+  function isSignAction(p){return /sign|checkin|check-in|check\/in|claim|receive|cash\/back/i.test(p)&&!/list|query|balance|info|unused|mall|rule|userrole/i.test(p);}
   function isQueryLike(p){if(isSignAction(p))return false;return /mission\/user\/list|mission\/list|task\/list|activity[^?]*\/list|act\/list|advert|\/ads?(\/|\?|$)|banner|mall|shop|store|wallet|balance|coupon[^?]*\/list|query|info|detail|history|profile|userrole|unused|\/rule(\/|\?|$)/i.test(p);}
   if(arg.indexOf("mode=summary")!==-1){
     var res=readJSON(RES_KEY,{})[today()];var line;
