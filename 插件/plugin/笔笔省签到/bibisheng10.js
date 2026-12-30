@@ -147,9 +147,27 @@ function kemoParseRewardTotal(text){
     if(changed)rec.authUpdatedAt=new Date().toISOString();
     return changed;
   }
-  function silentRefresh(url,headers){
+  function mergeBodyAuth(rec,body){
+    if(!body||!rec.body)return false;var changed=false;
+    function freshFields(b){
+      var out={};
+      try{var j=JSON.parse(b);if(j&&typeof j==="object"){Object.keys(j).forEach(function(k){if(isAuthName(k)&&!/sign|timestamp|nonce/i.test(k))out[k]=j[k];});return out;}}catch(e){}
+      String(b).split("&").forEach(function(pr){var i=pr.indexOf("=");if(i>0){var k=decodeURIComponent(pr.slice(0,i));if(isAuthName(k)&&!/sign|timestamp|nonce/i.test(k))out[k]=decodeURIComponent(pr.slice(i+1));}});
+      return out;
+    }
+    var fresh=freshFields(body);if(!Object.keys(fresh).length)return false;
+    try{
+      var j=JSON.parse(rec.body);
+      if(j&&typeof j==="object"){Object.keys(fresh).forEach(function(k){if(j[k]!==fresh[k]){j[k]=fresh[k];changed=true;}});if(changed)rec.body=JSON.stringify(j);return changed;}
+    }catch(e){}
+    var pairs=String(rec.body).split("&").map(function(pr){var i=pr.indexOf("=");var k=i>0?decodeURIComponent(pr.slice(0,i)):pr;if(Object.prototype.hasOwnProperty.call(fresh,k)){var np=encodeURIComponent(k)+"="+encodeURIComponent(fresh[k]);delete fresh[k];if(np!==pr)changed=true;return np;}return pr;});
+    Object.keys(fresh).forEach(function(k){pairs.push(encodeURIComponent(k)+"="+encodeURIComponent(fresh[k]));changed=true;});
+    if(changed)rec.body=pairs.join("&");
+    return changed;
+  }
+  function silentRefresh(url,headers,body){
     var all=readJSON(CAP_KEY,[]);if(!all.length)return false;var changed=false;
-    all.forEach(function(r){if(mergeAuth(r,url,headers))changed=true;});
+    all.forEach(function(r){var c1=mergeAuth(r,url,headers);var c2=mergeBodyAuth(r,body);if(c1||c2){r.authUpdatedAt=new Date().toISOString();changed=true;}});
     if(changed)$persistentStore.write(JSON.stringify(all),CAP_KEY);
     return changed;
   }
@@ -165,6 +183,7 @@ function kemoParseRewardTotal(text){
     if(/已签到|今日已签|已经签到|已领取|今日已领|已经领取|已领过|重复领取|重复签到|already/i.test(text))return{kind:"already",ok:true,msg:"今日已完成："+detail};
     if(/已抢光|抢完了|已领完|名额已满|库存不足|活动结束|已结束|sold.?out/i.test(text))return{kind:"soldout",ok:false,msg:"没抢到/已结束："+detail};
     if(/签名|sign(ature)?\s*(invalid|error|fail)|timestamp|时间戳|nonce|请求参数.*(失效|过期|错误)|参数.*(失效|过期)|request.*expired/i.test(text))return{kind:"signature",ok:false,msg:"签名/一次性参数失效（不是登录问题）："+detail};
+    if(/鉴权失败|未登录或登录/.test(text))return{kind:"authstale",ok:false,msg:"登录过期：捕获的登录鉴权已失效（多半隔夜过期、不是账号退出），打开小程序点一次领取重新捕获："+detail};
     if(status===401||/未登录|请先登录|请登录|登录过期|登录失效|登陆过期|session\s*(expired|invalid)|token\s*(expired|invalid)|access.?token.*(expired|invalid)/i.test(text))return{kind:"login",ok:false,msg:"登录过期："+detail};
     if(status===403)return{kind:"forbidden",ok:false,msg:"服务端拒绝（未确认是登录问题）："+detail};
     var codeOk=/^(0|200|success|ok|true)$/i.test(code);
@@ -209,8 +228,10 @@ function kemoParseRewardTotal(text){
       var url = $request.url || "";
       var path = url.split("?")[0];
       if (isLog(path)) { $done({}); return; }
-      if (!isClaimLike(path)) {
-        silentRefresh(url, $request.headers || {}); // 查询类静默续新不弹窗
+      var _method0 = ($request.method || "GET").toUpperCase();
+      var _trueClaim = _method0 === "POST" && /claimdailygiftcoupon|\/claim|receive|redeem/i.test(path) && !/query|list|getgift|getcarousel|qrycoupon|info|detail/i.test(path);
+      if (!_trueClaim) {
+        silentRefresh(url, $request.headers || {}, $request.body || ""); // 查询类静默续新（含body登录字段）不弹窗、不存领取
         $done({}); return;
       }
       var method = ($request.method || "GET").toUpperCase();
@@ -257,6 +278,8 @@ function kemoParseRewardTotal(text){
     $done({});
     return;
   }
+  caps.sort(function(a,b){return String(a.time||"")<String(b.time||"")?-1:1;});
+  caps = caps.slice(-1); // 只重放最新捕获的一条，旧的鉴权必失效
   var idx = 0, okCount = 0, msgs = [];
   function finish() {
     var ok = okCount > 0;
