@@ -345,6 +345,8 @@ async function lcRun() {
         hasError = true;
     }
 
+    // 签到结果先写汇总，视频任务耗时长被超时杀掉也不丢结果
+    try { var _sl=lines.join("\n"); if (/签到：今日已完成|签到：成功/.test(_sl)) kemoSaveResult("莱充", true, "", "", "签到成功，任务进行中"); } catch(e) {}
     async function lcRunKind(type, label, isVideo) {
         let tasks = [];
         try {
