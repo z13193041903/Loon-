@@ -232,6 +232,9 @@ function kemoParseRewardTotal(text){
       var _trueClaim = _method0 === "POST" && /claimdailygiftcoupon|\/claim|receive|redeem/i.test(path) && !/query|list|getgift|getcarousel|qrycoupon|info|detail/i.test(path);
       if (!_trueClaim) {
         silentRefresh(url, $request.headers || {}, $request.body || ""); // 查询类静默续新（含body登录字段）不弹窗、不存领取
+        if (/querydailygiftcoupons/i.test(path)) { // 存查询请求，定时先查当天券再领
+          $persistentStore.write(JSON.stringify({url:url,method:_method0,headers:$request.headers||{},time:new Date().toISOString()}), "kemo_bibisheng_query_v1");
+        }
         $done({}); return;
       }
       var method = ($request.method || "GET").toUpperCase();
@@ -250,7 +253,7 @@ function kemoParseRewardTotal(text){
       all.push(rec);
       $persistentStore.write(JSON.stringify(all.slice(-20)), CAP_KEY);
       console.log("[笔笔省] 已保存 " + id);
-      if (changed && globalThis.__kemoPopup !== false && method === "POST" && /claimdailygiftcoupon|\/claim|receive|redeem/i.test(path) && !/query|list|getgift|getcarousel|qrycoupon|info|detail/i.test(path)) {
+      if (globalThis.__kemoPopup !== false && method === "POST" && /claimdailygiftcoupon|\/claim|receive|redeem/i.test(path) && !/query|list|getgift|getcarousel|qrycoupon|info|detail/i.test(path)) {
         (globalThis.__kemoOrigPost || $notification.post)("笔笔省领取接口 ✅已捕获", "", "已存手机本地，之后每天9:05自动领取，22:00汇总。");
       }
     } catch (e) {
@@ -276,6 +279,32 @@ function kemoParseRewardTotal(text){
   if (prev && prev.ok && /strict20261228b/.test(prev.msg || "") && arg.indexOf("force=1") === -1) {
     console.log("[笔笔省] 今天已领取成功，跳过补领");
     $done({});
+    return;
+  }
+  // 先查当天券再领：coupon_id/exposure_token每天变，隔夜重放旧领取必失效
+  var queryRec = readJSON("kemo_bibisheng_query_v1", null);
+  if (!queryRec) { var _allCaps = readJSON(CAP_KEY, []); _allCaps.forEach(function(r){ if (/querydailygiftcoupons/i.test(r.url||"")) queryRec = r; }); }
+  if (queryRec && caps.length) {
+    var claimRec = caps.slice().sort(function(a,b){return String(a.time||"")<String(b.time||"")?-1:1;}).slice(-1)[0];
+    var qh = {}; Object.keys(queryRec.headers||{}).forEach(function(k){ if(!/^(host|content-length|connection|accept-encoding)$/i.test(k)) qh[k]=queryRec.headers[k]; });
+    Object.keys(claimRec.headers||{}).forEach(function(k){ if(/session|token|jscode|cookie|auth/i.test(k)) qh[k]=claimRec.headers[k]; });
+    $httpClient.get({url: queryRec.url, headers: qh}, function(err, resp, data){
+      var item=null, expo="";
+      try { var j=JSON.parse(data); item=j.data.coupon_items[0]; expo=j.data.exposure_token; } catch(e){}
+      if (err || !item) { saveResult(false, "查询当天券失败：" + (err || ("HTTP " + (resp&&resp.status) + " " + String(data||"").slice(0,80)))); $done({}); return; }
+      var amtYuan = Number(item.coupon_info.face_value)/100;
+      if (item.is_claimed) { saveResult(true, "今日已领取 +" + amtYuan + "元提现券 [strict20261228b]"); console.log("[笔笔省] 今日已领取"); $done({}); return; }
+      var ch={}; Object.keys(qh).forEach(function(k){ ch[k]=qh[k]; }); ch["content-type"]="application/json";
+      var cbody=JSON.stringify({coupon_id:item.coupon_info.coupon_id, daily_gift_type:item.daily_gift_type, expected_send_amount:item.coupon_info.face_value, exposure_token:expo});
+      $httpClient.post({url: claimRec.url, headers: ch, body: cbody}, function(err2, resp2, data2){
+        if (err2) { saveResult(false, "网络错误 " + err2); $done({}); return; }
+        var r=classify(resp2&&resp2.status?resp2.status:0, data2||"");
+        if (r.ok) saveResult(true, r.msg + " [strict20261228b]");
+        else saveResult(false, r.msg);
+        console.log("[笔笔省] " + (r.ok?"成功 ":"失败 ") + r.msg);
+        $done({});
+      });
+    });
     return;
   }
   caps.sort(function(a,b){return String(a.time||"")<String(b.time||"")?-1:1;});
