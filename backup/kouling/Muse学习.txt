@@ -83,3 +83,6 @@ PPT类：6个PPT Skill（Dashi PPT、CyberPPT、Frontend Slides、Image to Edita
 电商物料：YouArt Agent一张图出模特图广告大片海报主图详情页种草视频。
 设计工具功能：创意分解图分层编辑3D卡通PPT动态海报高清放大产品效果图，工具未点名不猜。
 其余85条多为AI视频短剧带货工具盘点，与空间设计关系小，只记类别不逐条存。
+
+二十四、抖音设计博主持续学习名单
+刘易肥AI、悠悠学姐聊AI持续看新作品拆解存档。新增：阿川同学（6个skill按阶段分工：Taste定方向、frontend-design找视觉、UI UX Pro Max搭系统、Impeccable定向打磨、make interfaces feel better抠手感圆角动画、web-design-guidelines查规范响应式）；西瓜同学（术语Skill翻译模糊需求成专业术语参数+设计规范Skill落地，动态图标库管状态变化和交互反馈，Apple设计美学留白圆角玻璃Bento）；Stark_EV（Unslop去AI味塑料科技风，诊断后九轮精修间距配色图标文案字体布局细节视觉动效；花叔Design Skill一句话交付设计92种风格样张，数字为视频说法）。每天学习搜抖音设计/网页设计/页面设计/APP设计新内容，拆解存档不存链接。
