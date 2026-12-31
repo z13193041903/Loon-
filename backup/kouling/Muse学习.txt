@@ -54,3 +54,12 @@ bo：说事目标+时间+预算、早上2分钟今日计划、每月查自动扣
 
 十七、GitHub2026热门项目学习（技术爬爬虾盘点，视频说法未独立核实，只当线索）
 前50中40个与AI Agent相关。值得学：Matt Pocock Skills（grill-me反问对齐需求、to-spec变规格、to-tickets拆任务、retro复盘）、UI UX Pro Max与awesome-design-md（设计系统）、Graphify（代码知识图谱）、Firecrawl（网页抓取）、CC Switch、RTK（省token说法待核实）。教训：不审核AI代码会膨胀难维护；流程太繁琐约束太多反而不用；长期记忆占上下文可能过时冲突要清理；多Bot拉群开会多为伪需求，集中管理才有价值。装任何项目先查源审权限，不整包照装。
+
+十八、GitHub万星设计Skill学习（种点Dotseed抖音图文，具体6个未核实原文，只当线索）
+常见高星设计Skill：UI UX Pro Max（界面风格配色库，已装）、Impeccable（先简报再做再截图自检、查AI味）、Taste Skill（不做模板感网页）、Anthropic官方frontend-design/canvas-design/theme-factory/brand-guidelines、Hallmark（不像AI做的页面）、awesome-design-skills（67个DESIGN.md/SKILL.md设计系统）。用法：先定审美方向字体配色、避开模板默认、做完截图自检 critique/audit/polish。装前查源审权限，只挑单个不整包。
+
+十九、6套Skill治AI廉价感学习（刘易肥AI抖音）
+六类补审美短板：海报生成、界面质感（去廉价AI感加创意交互细节）、风格库（50多种专业风格避免千篇一律）、品牌规范（知名品牌设计体系二次创作）、UI组件（80多种风格近200配色70多种字体搭配，数字为视频说法待核实）、精细动效（页面切换滚动卡片交互丝滑自然）。静态审美+动态审美全覆盖，不反复调提示词按专业设计逻辑输出；具体Skill名未核实，装前查源。
+
+二十、拆解存档规矩
+以后学到的都拆解成文字内容存进本文件，不只放抖音/小红书/B站链接（链接会下架，GitHub里的内容不会）。拆解写清：是什么、解决什么问题、怎么做、用到bo空间哪里、哪些数字说法未核实。来源只写作者和标题，不存链接依赖。
