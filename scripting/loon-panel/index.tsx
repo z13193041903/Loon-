@@ -258,7 +258,9 @@ function Dashboard(){
   const [busy,setBusy]=useState("")
   const ep=Storage.get<string>(KEY_ENDPOINT,{shared:true})||Storage.get<string>(KEY_ENDPOINT)||DEFAULT_ENDPOINT
   async function refresh(){ setBusy("刷新中…"); const n=await fetchLoon(ep,loadKey()); if(n.ok){setD(n);Storage.set(KEY_CACHE,n,{shared:true});void Widget.reloadAll()} setBusy(n.ok?"":(n.error||"未连接")) }
-  async function setMode(m:string){ setBusy("切换中…"); const ok=await switchMode(ep,loadKey(),m); setBusy(ok?"":"切换失败：检查配置管理权限"); if(ok) await refresh() }
+  async function setMode(m:string){ setBusy("切换中…"); const ok=await switchMode(ep,loadKey(),m); setBusy(ok?"已切换":"切换失败：Loon里开配置管理权限"); if(ok){ setD(prev=>prev?{...prev,flowMode:m}:prev); await refresh() } }
+  // 打开即自动取本机数据（零配置），只跑一次
+  const [booted]=useState(()=>{ setTimeout(()=>{ void refresh() },300); return true })
   const mode=d?.flowMode||"rule", on=!!d?.ok
   const score=d?.nodeLatencyMs!==undefined?Math.max(0,Math.min(100,Math.round(100-d.nodeLatencyMs/3))):undefined
   const modes=[["direct","直连"],["rule","规则"],["proxy","全局"]]
@@ -281,16 +283,17 @@ function Dashboard(){
     <HStack spacing={6} padding={6} frame={{maxWidth:"infinity"}}
       background={<RoundedRectangle fill={CARDW} cornerRadius={18}/>}>
       {modes.map(([k,label])=>(
-        <Text key={k} font={16} fontWeight="semibold" foregroundStyle={mode===k?"#FFFFFF":BROWN}
-          padding={{vertical:12}} frame={{maxWidth:"infinity",alignment:"center"}}
-          background={mode===k?DARK:"rgba(0,0,0,0)"} clipShape={{type:"rect",cornerRadius:14} as any}
-          contentShape="rect" onTapGesture={()=>{void setMode(k)}}>{label}</Text>
+        <Button key={k} buttonStyle="plain" action={()=>{void setMode(k)}}>
+          <Text font={16} fontWeight="semibold" foregroundStyle={mode===k?"#FFFFFF":BROWN}
+            padding={{vertical:12}} frame={{maxWidth:"infinity",alignment:"center"}}
+            background={mode===k?DARK:"rgba(0,0,0,0)"} clipShape={{type:"rect",cornerRadius:14} as any}>{label}</Text>
+        </Button>
       ))}
     </HStack>
     <VStack alignment="leading" spacing={12} padding={18} frame={{maxWidth:"infinity",alignment:"leading"}}
       background={<RoundedRectangle fill={CARDW} cornerRadius={24}/>}>
       <HStack frame={{maxWidth:"infinity"}}><Text font={19} fontWeight="bold" foregroundStyle={DARK}>实时流量</Text><Spacer/>
-        <Text font={12} foregroundStyle={BROWN} contentShape="rect" onTapGesture={()=>{void refresh()}}>TRAFFIC · 点刷新</Text></HStack>
+        <Button buttonStyle="plain" action={()=>{void refresh()}}><Text font={12} foregroundStyle={BROWN}>TRAFFIC · 点刷新</Text></Button></HStack>
       <HStack spacing={28} frame={{maxWidth:"infinity"}}>
         <VStack alignment="leading" spacing={4}><Text font={13} foregroundStyle={BROWN}>下载</Text>
           <Text font={22} fontWeight="bold" foregroundStyle="#E8930C">{fmtBps(d?.downRate)}</Text></VStack>
@@ -335,13 +338,14 @@ function Dashboard(){
     <HStack spacing={4} padding={8} frame={{maxWidth:"infinity"}}
       background={<RoundedRectangle fill="#EFE9DC" cornerRadius={24}/>}>
       {nav.map(([icon,label,active]:any)=>(
-        <VStack key={label} spacing={4} padding={{vertical:8}} frame={{maxWidth:"infinity"}}
+        <Button key={label} buttonStyle="plain" action={()=>{ if(label==="首页"){void refresh()} else setBusy(label+"在下面原设置里，往下滑动") }}>
+        <VStack spacing={4} padding={{vertical:8}} frame={{maxWidth:"infinity"}}
           background={active?"#E7E2FF":"rgba(0,0,0,0)"} clipShape={{type:"rect",cornerRadius:16} as any}>
           <Image systemName={icon} foregroundStyle={active?"#6C4CF1":BROWN} font={20}/>
           <Text font={12} fontWeight="semibold" foregroundStyle={DARK}>{label}</Text>
-        </VStack>))}
+        </VStack></Button>))}
     </HStack>
-    <Text font={12} foregroundStyle={BROWN}>下面是原设置，Key和订阅链接只存本机钥匙串。</Text>
+    <Text font={12} foregroundStyle={BROWN}>电源开关：Loon接口没有直接开关VPN的工具，iOS限制只能跳到Loon完成开关（原版也一样）。下面是原版全部设置，Key只存本机。</Text>
   </VStack>)
 }
 
