@@ -1,0 +1,1 @@
+{"color": "#FF7A00", "entry": "index.tsx", "icon": "arrow.triangle.branch", "localizedDescriptions": {"zh-Hans": "桌面小组件查看 Loon 运行状态、流量与模式，可一键切换全局直连/自动分流/全局代理，支持小/中/大三尺寸与深色模式"}, "localizedNames": {"zh-Hans": "LOON面板"}, "name": "LOON面板", "runInApp": true, "version": "3.1-cream"}
