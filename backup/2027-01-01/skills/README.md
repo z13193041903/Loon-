@@ -1,0 +1,50 @@
+# 已装自定义技能清单 2027-01-01
+作者：KEMO
+
+- agent-reach-safe
+- analyze
+- api-integration-specialist
+- approved_card_versions
+- audio-cleanup-loudness
+- backup-strategist
+- d3-visualizations
+- dense_table_image_redraw
+- deploy_on_user_server
+- document-parser
+- documents_print_ready_condensing
+- douyin-aigc-ops
+- draft-outreach
+- email_management_bulk_cleanup_batches
+- financial_planning_loan_payoff_checks
+- find-skills
+- knowledge_organization_note_reformatting
+- lieflat-less-ai-tone
+- local-tools-2026-12-31
+- memory-confirm
+- muse-active-learning
+- muse-memory
+- muse-video-prompt-skill
+- muse-xkit
+- nuwa
+- on_device_node_verification
+- paired_computer_long_jobs
+- place_discovery_real_map_lists
+- presentation-designer
+- proxy_plugin_config_audit
+- proxy_signin_plugin_checks
+- recurring_obligation_reminders
+- reference_recording_replica
+- reminder-system
+- remotion
+- scheduled_external_writes
+- shared_space_collaboration
+- subtitle-pro
+- thumbnail-maker
+- time_critical_alerts
+- ui-ux-pro-max
+- validate-data
+- verified_copy_lists
+- verified_product_claims
+- video-editor
+
+注：技能原文在本地 custom-skills，未整包上传（防第三方推广/脚本）；重建时按名逐个查源安装。
