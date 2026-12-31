@@ -1,3 +1,5 @@
+// 作者：KEMO
+// 零配置：默认自动连本机 127.0.0.1:9270，先无 Key 试连；Loon 要求授权时才需粘贴本机 Key 一次。
 // Loon 本机 MCP 客户端：读 loon_status / loon_memory；交互版另调 loon_mode_switch 切出站模式（需 Loon AI 设置开配置管理权限）。
 import { fetch } from "scripting"
 
@@ -384,8 +386,8 @@ async function rpc(endpoint: string, key: string, session: string | null,
     "Content-Type": "application/json",
     "Accept": "application/json, text/event-stream",
     "MCP-Protocol-Version": "2025-06-18",
-    "Authorization": `Bearer ${key}`,
   }
+  if (key) headers["Authorization"] = `Bearer ${key}`
   if (session) headers["Mcp-Session-Id"] = session
   const res = await withTimeout(fetch(endpoint, {
     method: "POST", headers, body: JSON.stringify(body),
@@ -452,7 +454,7 @@ function extractLatencyMs(v: any, depth = 0): number | undefined {
 export interface FetchOpts { family?: string } // systemSmall/systemMedium/systemLarge；不传=按大号并集（意图里不知道尺寸）
 export async function fetchLoon(endpoint: string, key: string, opts: FetchOpts = {}): Promise<LoonData> {
   const base: LoonData = { ok: false, fetchedAt: Date.now() }
-  if (!key) return { ...base, error: "待配置 Key" }
+  endpoint = endpoint || DEFAULT_ENDPOINT
   const settings0 = loadSettings()
   const family = opts.family || "systemLarge"
   const selected = family === "systemLarge" && settings0.showDetails
@@ -601,7 +603,8 @@ export async function fetchLoon(endpoint: string, key: string, opts: FetchOpts =
     try { return mergeLoonData(Storage.get<LoonData>(KEY_CACHE, { shared: true }), out) }
     catch { return out }
   } catch (e: any) {
-    return { ...base, error: e && e.message === "timeout" ? "连接超时" : "未连接" }
+    const m = String(e && e.message || "")
+    return { ...base, error: /401|403|unauthorized|forbidden/i.test(m) ? "需粘贴本机Key一次" : m === "timeout" ? "先打开Loon开启本机MCP" : "先打开Loon开启本机MCP" }
   }
 }
 

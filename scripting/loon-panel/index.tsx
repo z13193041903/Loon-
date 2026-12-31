@@ -468,7 +468,7 @@ function Settings() {
       setMsg(`已连接：${modeLabel(d.flowMode)} · 运行 ${fmtUptime(d.uptimeSeconds)} · 总流量 ${fmtBytes(d.totalBytes)}`)
       await Widget.reloadAll()
     } else {
-      setMsg(`失败：${d.error}。确认 Loon 已开启本机 MCP、Key 正确。`)
+      setMsg(`失败：${d.error}。先打开 Loon 开启本机 MCP；提示需 Key 时复制本机 Key 粘贴保存一次。`)
     }
   }
 
@@ -516,11 +516,14 @@ function Settings() {
 
           <Dashboard />
           {!hasKey
-            ? <Text font={14} fontWeight="semibold" foregroundStyle={ACCENT}>
-                首次使用：先在 Loon 里开启本机 MCP 并复制 Key，粘贴到下面「连接 Loon」保存，测试连接成功后再添加桌面小组件。
-              </Text>
+            ? <Card title="零配置连接本机 Loon" badge="自动">
+                <Text font={14} foregroundStyle={GRAY}>安装后已自动连本机地址 127.0.0.1:9270，不用填地址。</Text>
+                <Text font={14} foregroundStyle={GRAY}>1、打开 Loon 并保持运行，开启本机 MCP（AI 设置里）。</Text>
+                <Text font={14} foregroundStyle={GRAY}>2、回这里点下面「保存并测试连接」，能连上就不用填 Key。</Text>
+                <Text font={14} foregroundStyle={GRAY}>3、只有提示需粘贴 Key 时，才在 Loon 复制本机 Key，粘贴到下面保存一次；每台手机 Key 不同，不能共用别人的。</Text>
+              </Card>
             : null}
-          <Card title="连接 Loon" badge={hasKey ? "已配置" : "未配置"}>
+          <Card title="连接 Loon" badge={hasKey ? "已保存Key" : "自动连接"}>
             <HStack spacing={8} padding={{ horizontal: 12, vertical: 12 }}
               frame={{ maxWidth: "infinity" }} background={ROW}
               clipShape={{ type: "rect", cornerRadius: 12 } as any}>
