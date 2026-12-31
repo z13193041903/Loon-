@@ -3,13 +3,13 @@
   "entry": "index.tsx",
   "icon": "arrow.triangle.branch",
   "localizedDescriptions": {
-    "zh-Hans": "桌面小组件查看 Loon 运行状态、流量与模式，可一键切换全局直连/自动分流/全局代理，支持小/中/大三尺寸与深色模式"
+    "zh-Hans": "简洁面板：电源开关、直连规则全局、实时流量、当前出口、出口健康、网络质量，一屏自适应"
   },
   "localizedNames": {
     "zh-Hans": "LOON面板"
   },
   "name": "LOON面板",
   "runInApp": true,
-  "version": "3.3.0-full",
+  "version": "3.4.0-simple",
   "author": "KEMO"
 }
